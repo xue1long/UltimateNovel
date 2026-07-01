@@ -1,0 +1,7 @@
+diff --git a/test-runs/l3-retry-v2/sandbox/already_valid.txt b/test-runs/l3-retry-v2/sandbox/already_valid.txt
+new file mode 100644
+--- /dev/null
++++ b/test-runs/l3-retry-v2/sandbox/already_valid.txt
+@@ -0,0 +1,2 @@
++already valid
++line two

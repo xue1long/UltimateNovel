@@ -1,0 +1,8 @@
+diff --git a/plugins/codex-storyboard/mcp/pipelines.js b/plugins/codex-storyboard/mcp/pipelines.js
+--- a/plugins/codex-storyboard/mcp/pipelines.js
++++ b/plugins/codex-storyboard/mcp/pipelines.js
+@@ -71,5 +71,4 @@ export function clearCache() {
+   cache = null;
+ }
+
+-export { PIPELINE_TYPE_SLUGS };

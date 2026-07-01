@@ -1,0 +1,80 @@
+{
+  "bug_id": "pipelines.js-duplicate-export-line-75",
+  "bug_location": "plugins/codex-storyboard/mcp/pipelines.js",
+  "bug_lines": [9, 75],
+  "bug_context": {
+    "line_9": "export const PIPELINE_TYPE_SLUGS = [...]  (R3b-inlined SSOT)",
+    "line_75": "export { PIPELINE_TYPE_SLUGS };          (orphan re-export referencing deleted import)"
+  },
+  "fix_decision": {
+    "kept": "export const PIPELINE_TYPE_SLUGS = [...]  (lines 9-18, inlined SSOT)",
+    "removed": "export { PIPELINE_TYPE_SLUGS };          (line 75, orphan re-export)",
+    "rationale": [
+      "Line 75 references ./pipeline-parser.js which R3b already deleted (orphan binding)",
+      "R3b commit explicitly intended to inline 8-slug list as SSOT (lines 9-18)",
+      "Node.js ESM: export const X = ... already exposes X as named export, line 75 is duplicate declaration",
+      "Keeping const preserves R3b's design intent (eliminate ./pipeline-parser.js dependency)"
+    ]
+  },
+  "sandbox_path": "test-runs/r3b-apply-sandbox/sandbox2/codex-storyboard-r3b",
+  "sandbox_commit": "b45209c",
+  "sandbox_commit_message": "fix: 移除 pipelines.js:75 重复 export { PIPELINE_TYPE_SLUGS } (L4 bug fix)",
+  "patch_file": "scripts/__fixtures__/patch_rewriter/fix-bug-75.patch",
+  "patch_rewriter_output": "test-runs/r3b-apply-sandbox/sandbox2/codex-storyboard-r3b/fix-bug-75.fixed.patch",
+  "rewriter_diagnosis": {
+    "rewriters_applied": ["B-3"],
+    "rewriters_skipped": ["B-1", "B-2"],
+    "rewriter_description": {
+      "B-1": "diff --git header insertion — not needed, patch has complete header",
+      "B-2": "hunk header insertion — not needed, patch has @@ markers",
+      "B-3": "trailing newline fix — TRIGGERED, added trailing newline to patch"
+    },
+    "git_apply_check_passed": false,
+    "git_apply_check_stderr": "error: corrupt patch at line 9",
+    "final_apply_method": "git apply --recount (after echo \"\" >> target file for trailing newline)",
+    "exit_code": 2
+  },
+  "esm_load_test": {
+    "before_fix": "FAILED: Duplicate export of 'PIPELINE_TYPE_SLUGS' (Exit code 1)",
+    "after_fix": "Loaded: [ 'PIPELINE_TYPE_SLUGS', 'clearCache', 'getPipeline', 'loadPipelines', 'parseSkillMarkdown' ] (Exit code 0)",
+    "passed": true,
+    "exports_listed": [
+      "PIPELINE_TYPE_SLUGS",
+      "clearCache",
+      "getPipeline",
+      "loadPipelines",
+      "parseSkillMarkdown"
+    ]
+  },
+  "core_body_protection": {
+    "real_repo_touched": false,
+    "real_repo_path": "C:\\Users\\hp\\OneDrive\\240 - 项目\\codex-storyboard",
+    "real_repo_pipelines_js_line_count": 42,
+    "real_repo_export_count": 1,
+    "grep_in_real_repo": "42:export { PIPELINE_TYPE_SLUGS };",
+    "explanation": "Real repo has NO bug — only 1 export at line 42 (valid re-export). Task 1 R3b apply report's 'line 75 duplicate' description applies ONLY to sandbox."
+  },
+  "bug_history": {
+    "introduced_by_commit": "50773e3",
+    "introduced_by_commit_message": "R3b: 修 pipelines.js 损坏 import + 创 evolvable_section/ 4 骨架",
+    "introduced_at": "2026-07-01T00:07:51+08:00",
+    "fixed_by_commit": "b45209c",
+    "fixed_at": "2026-07-01",
+    "existence_duration_minutes": 40
+  },
+  "why_not_detected_earlier": [
+    "node --check parses single-file syntax but does not simulate ESM module loading",
+    "R3b apply verification only ran grep + node --check, never actual import()",
+    "SyntaxError: Duplicate export only throws during ESM module loading, not parsing",
+    "L3 commit (4c73580) did not touch pipelines.js, no new trigger"
+  ],
+  "real_repo_fix_command": "cd \"C:/Users/hp/OneDrive/240 - 项目/codex-storyboard\" && echo 'NOTE: Real repo has NO bug (line 42 single export is valid).' && echo 'If you want to sync sandbox inlined design:' && echo '1. Manually rewrite pipelines.js with const PIPELINE_TYPE_SLUGS + parseSkillMarkdown inlined' && echo '2. Delete the import from ./pipeline-parser.js if no other consumers' && echo '3. Verify with: node -e \"import(\\\"./plugins/codex-storyboard/mcp/pipelines.js\\\")\"'",
+  "ci_recommendation": "Add 'node -e \"import(\\\"./plugins/codex-storyboard/mcp/pipelines.js\\\")\"' to CI as a pre-merge lint step to catch duplicate-export / missing-import errors before they reach users.",
+  "patch_rewriter_integration_test": {
+    "tool_version": "1.0.0",
+    "test_finding_1": "B-3 correctly detected and fixed missing trailing newline",
+    "test_finding_2": "patch_rewriter does not detect 'target file has no trailing newline' as a corruption pattern",
+    "test_finding_3": "patch_rewriter does not auto-try --recount fallback when --check fails on hunk offset mismatch",
+    "recommendation": "Add B-4 rewriter in v1.1.0 to detect target file EOF anomalies and either auto-fix or refuse with actionable error"
+  }
+}

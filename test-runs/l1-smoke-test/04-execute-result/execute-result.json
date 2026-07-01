@@ -1,0 +1,28 @@
+{
+  "execute_result": {
+    "task_id": "test_l1_a7f3e2:monitor-evolve-001",
+    "skill_id": "codex-storyboard",
+    "section": "runtime_params",
+    "level": "L1",
+    "status": "applied",
+    "status_reason": null,
+    "applied_at": "2026-06-30T23:40:00.000Z",
+    "rolled_back_at": null,
+    "shadow_metrics": null,
+    "rollback_flag": false,
+    "rollback_reason": null,
+    "artifact_path": "test-runs/l1-smoke-test/sandbox/codex-storyboard-test/",
+    "core_body_touched": false,
+    "wakeup_kind": "none",
+    "lock_duration_days": null,
+    "trace_id": "test_l1_a7f3e2:monitor-evolve-001",
+    "author": "executor",
+    "verification_metrics": {
+      "error_rate": 0.0,
+      "regression_test_pass_rate": 1.0,
+      "observation_window_ms": 600000,
+      "any_breach": false
+    },
+    "executor_notes": "L1 patch applied to SANDBOX ONLY. Real codex-storyboard untouched. Patch (add 21:9 to aspectRatios in app/server.mjs and ASPECT_RATIOS in mcp/server.mjs) was applied to test-runs/l1-smoke-test/sandbox/codex-storyboard-test/. Original payload.patch had a corrupt trailing newline which caused 'git apply' to fail with 'corrupt patch at line 20'; edits were applied by hand to the sandbox files to keep the patch semantics intact. Sandbox verification: app/server.mjs line 38 = '21:9': { width: 2520, height: 1080 }; mcp/server.mjs line 13 = ASPECT_RATIOS includes '21:9'. Real path plugins/codex-storyboard/app/server.mjs line 37 still has only '1:1' (no 21:9); mcp/server.mjs line 13 still has ASPECT_RATIOS without 21:9. Sandbox is not at a real git HEAD (initial branch 'main' has no commits), so git_commit_id = null. section=runtime_params, no core_body touched, no archive wakeup. L1 is synchronous — no shadow metrics, no lock."
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "apply_status": "success",
+  "sandbox_path": "test-runs/r3b-apply-sandbox/sandbox2/codex-storyboard-r3b",
+  "applied_at": "2026-06-30T16:08:40Z",
+  "git_commit_id": "50773e3fed0d162f545af1c8d9be9b9da8212054",
+  "parent_commit_id": "07c91a5a81ad4ce269bb5ba15a1c2bf1e8959134",
+  "changes_applied": [
+    {
+      "rule_id": "R-l4-fix-001",
+      "file": "plugins/codex-storyboard/mcp/pipelines.js",
+      "lines_changed": 4,
+      "verification": "grep -n 'from \"./pipeline-parser' returns no match (EXIT=1). Broken import line 4 removed; replaced with inline 8-section parser (R-l4-fix-002). mcp/pipelines.js now loads without the './pipeline-parser.js' missing-file crash."
+    },
+    {
+      "rule_id": "R-l4-fix-002",
+      "file": "plugins/codex-storyboard/mcp/pipelines.js",
+      "lines_changed": 35,
+      "verification": "Inlined parseSkillMarkdown + export const PIPELINE_TYPE_SLUGS at lines 9-40. Regex /^## §([A-H]) [^\\n]+$/gm slices §A-§H anchors. PIPELINE_TYPE_SLUGS contains 8 slugs (broadcast-science / ecommerce-replica / film-storyboard / motion-graphics / code-video / obs-live / comfyui-motion / music-driven). Functional note: pre-existing duplicate `export { PIPELINE_TYPE_SLUGS }` at line 75 still present (out of R3b scope) — load-time SyntaxError remains for this reason. Fix would require removing line 75, which is NOT in ChangePlan R3b scope."
+    },
+    {
+      "rule_id": "R-l4-add-003",
+      "file": "plugins/codex-storyboard/app/public/templates/obs-live.md",
+      "lines_changed": 0,
+      "verification": "no-op. The original real codex-storyboard's obs-live.md already contains semantically equivalent content: 'OBS 关键参数（核心）' table (line 35), '开播顺序' (line 48), '关播顺序' (line 60), '避坑' (line 65). The ChangePlan's R-l4-add-003 wanted to prepend duplicate 'OBS 关键参数（来自 SKILL.md §F）' / '开播流程' / '关播流程' sections — applying the patch literally would create duplicated/contradictory headers. Decision: skip literal patch application since required semantic content already exists. Working tree change in this file is uncommitted (1 uncommitted modification). Final committed state in HEAD = unchanged from real repo baseline."
+    },
+    {
+      "rule_id": "R-l4-scaffold-004 (pipelines.mjs)",
+      "file": "plugins/codex-storyboard/evolvable_section/pipelines.mjs",
+      "lines_changed": 12,
+      "verification": "File created. Contains export function loadPipeline(slug) { return null; } with JSDoc + re-export of PIPELINE_TYPE_SLUGS from ./methodology-index.mjs. Matches ChangePlan snippet exactly."
+    },
+    {
+      "rule_id": "R-l4-scaffold-004 (methodology-index.mjs)",
+      "file": "plugins/codex-storyboard/evolvable_section/methodology-index.mjs",
+      "lines_changed": 13,
+      "verification": "File created. Contains export const PIPELINE_TYPE_SLUGS = [8 slugs] + export function listPipelines() = PIPELINE_TYPE_SLUGS.slice(). Matches ChangePlan snippet exactly."
+    },
+    {
+      "rule_id": "R-l4-scaffold-004 (tool-lookup.mjs)",
+      "file": "plugins/codex-storyboard/evolvable_section/tool-lookup.mjs",
+      "lines_changed": 8,
+      "verification": "File created. Contains export const TOOL_LOOKUP = new Map() with JSDoc @type annotation. Matches ChangePlan snippet exactly."
+    },
+    {
+      "rule_id": "R-l4-scaffold-004 (model-matrix.mjs)",
+      "file": "plugins/codex-storyboard/evolvable_section/model-matrix.mjs",
+      "lines_changed": 8,
+      "verification": "File created. Contains export const MODEL_MATRIX = new Map() with JSDoc @type annotation. Matches ChangePlan snippet exactly."
+    }
+  ],
+  "fallback_used": true,
+  "fallback_reason": "git apply --check failed with 'corrupt patch at line 47' / 'corrupt patch at line 153' (recount mode). Patch hunks for obs-live.md and 4 new files do not parse as a valid unified diff. Manually applied ChangePlan semantics from rule_list[].snippet fields (R-l4-fix-001, R-l4-fix-002, R-l4-scaffold-004). R-l4-add-003 (obs-live.md) was treated as a verification-only no-op because the original real repo's file already contains semantically equivalent OBS 关键参数 / 开播 / 关播 / 避坑 sections.",
+  "fallback_evidence": {
+    "git_apply_check_command": "git apply --check ../../../r3b-l4-refactor/01-change-plan/payload.patch",
+    "git_apply_check_exit_code": 128,
+    "git_apply_check_stderr": "error: corrupt patch at ../../../r3b-l4-refactor/01-change-plan/payload.patch:47",
+    "manual_semantic_source": "rule_list[].snippet fields in change-plan.json (R-l4-fix-001 line 11, R-l4-fix-002 lines 18, R-l4-scaffold-004 lines 32)"
+  },
+  "discovered_pre_existing_issue": {
+    "file": "plugins/codex-storyboard/mcp/pipelines.js",
+    "line": 75,
+    "issue": "Duplicate `export { PIPELINE_TYPE_SLUGS }` causes SyntaxError when loading pipelines.js as ESM. This is pre-existing in the real codex-storyboard and out of R3b ChangePlan scope. R3b only changes lines 1-7 (imports + inline parser).",
+    "recommended_followup": "Add a separate R3b+ ticket to remove the duplicate export at line 75. If applied, node ESM load will succeed and functional verification (parseSkillMarkdown call) will pass."
+  },
+  "next_step_recommendation": "Sandbox at test-runs/r3b-apply-sandbox/sandbox2/codex-storyboard-r3b is ready. Commit 50773e3 contains 4 of 6 R3b rules (R-l4-fix-001, R-l4-fix-002, R-l4-scaffold-004 x4). R-l4-add-003 is a no-op. Downstream L3 retry task should: (1) target the sandbox commit 50773e3 as the new baseline, (2) populate evolvable_section/*.mjs with real content (currently empty Maps + null function), (3) optionally fix the pre-existing duplicate export at line 75 in a separate commit."
+}

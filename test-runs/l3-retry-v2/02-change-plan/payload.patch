@@ -1,0 +1,374 @@
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/pipelines.mjs
+@@ -0,0 +1,160 @@
++// L3 cross-skill absorb from ai-video-pipeline/SKILL.md
++// Source SSOT: C:\Users\hp\OneDrive\240 - 项目\ai-video-pipeline\SKILL.md (684 lines)
++// Absorbed sections: §A-§H visual specs + 5-stage checklist + tool matrix + safety list
++// Absorption ratio: 0.35 (lightweight re-export — no core_body changes)
++
++export const PIPELINE_SOURCE = {
++  skill_id: "ai-video-pipeline",
++  source_path: "ai-video-pipeline/SKILL.md",
++  absorbed_at: "2026-06-30",
++  absorption_ratio: 0.35,
++  linked_case_ids: [
++    "BV1X3LR67ES2", // §A 花生 AI 全自动
++    "BV1tZET6HE2C", // §B 带货爆款复刻 Studio
++    "BV1y8qMBsER8", // §C AI 分镜师 Agent
++    "BV1mt9sBUEKS", // §C Image2 + Seedance2.0
++    "BV1kHXkBXEE7", // §E ClaudeCode + Remotion
++    "BV1PFjG6SEYG", // §E Codex + Remotion (6 维度提示词)
++    "7473406914769014079", // §F OBS 直播
++    "BV1q5HizNE8m", // §G ComfyUI Wan2.2
++    "7566953880907566382"  // §H 音乐驱动剪辑
++  ]
++};
++
++// §C 电影分镜视觉规范 (SKILL.md#L154-166)
++export const VISUAL_SPECS_FILM = {
++  palette: {
++    primary: ["#0F1B3D 深蓝", "#8B6F3D 暗金", "#A03A2F 砖红"],
++    contrast: "高对比、明暗反差大（参考《银翼杀手》《1917》色调）"
++  },
++  fonts: {
++    subtitle: "思源宋体 Heavy",
++    label: "DIN Condensed"
++  },
++  fontSize: "1080px 宽度下 60-80px",
++  composition: "每张分镜必须'一眼看懂焦点'；镜头间空间/视线方向保持稳定",
++  source_ref: "ai-video-pipeline/SKILL.md#L154-166"
++};
++
++// §D 动效视频视觉规范 (SKILL.md#L222-234)
++export const VISUAL_SPECS_MOTION = {
++  styles: {
++    cyberpunk: { colors: ["#7C3AED 紫", "#06B6D4 青"] },
++    minimal:   { colors: ["#0A0A0A 黑", "#FFFFFF 白"] },
++    warm:      { colors: ["#F97316 橙", "#FCD34D 黄"] }
++  },
++  colorRule: "3-5 种主色 + 2 种辅助色",
++  fonts: { main: "思源黑体 / 阿里巴巴普惠体", data: "Bahnschrift / DIN" },
++  fontSize: { title: "80-120px", subtitle: "50-70px", caption: "30-40px" },
++  grid: "8px / 16px 基线网格；关键元素占视觉焦点 60%+",
++  hookRule: "前 3 秒必须有钩子动效",
++  source_ref: "ai-video-pipeline/SKILL.md#L222-234"
++};
++
++// §E 代码做视频视觉规范 (SKILL.md#L274-289)
++export const VISUAL_SPECS_CODE = {
++  palette: {
++    background: "#0F172A",
++    primary:    "#3B82F6",
++    foreground: "#F8FAFC",
++    gradient:   "#3B82F6 → #1E40AF"
++  },
++  fonts: { main: "等宽 (JetBrains Mono / Fira Code) 或 Inter / 思源黑体",
++           data: "Bahnschrift / DIN" },
++  fontSize: { title: "80-120px", data: "60-80px", caption: "30-40px" },
++  promptSixDimensions: [
++    "视频规格（时长/分辨率/帧率）",
++    "风格（赛博朋克/MG/极简等）",
++    "入场动画（淡入/缩放/旋转）",
++    "主色调（颜色 hex/调色板）",
++    "字体（指定字体名）",
++    "定制化设计（特殊元素）"
++  ],
++  source_ref: "ai-video-pipeline/SKILL.md#L274-289"
++};
++
++// §F OBS 直播视觉规范 (SKILL.md#L356-365)
++export const VISUAL_SPECS_OBS = {
++  palette: { bg: "深色", text: "亮色", warning: "仅 OBS 报错时显示红色" },
++  fonts: { subtitle: "思源黑体 Bold" },
++  fontSize: "1080×1920 竖屏下 ≥ 50px",
++  composition: "主播人像占画面 50%+；直播伴侣弹幕区占右侧 1/3",
++  motionRule: "主播端入场动画禁用；字幕滚动速度 ≤ 0.5 字/秒",
++  source_ref: "ai-video-pipeline/SKILL.md#L356-365"
++};
++
++// §H 音乐驱动剪辑视觉规范 (SKILL.md#L489-503)
++export const VISUAL_SPECS_MUSIC = {
++  moodPalette: {
++    happy:  ["#F97316 橙", "#FCD34D 黄", "#E91E63 玫红"],
++    sad:    ["#3B82F6 蓝", "#94A3B8 灰", "#06B6D4 青"],
++    epic:   ["#0A0A0A 黑", "#FFFFFF 白", "#8B6F3D 金"]
++  },
++  fonts: { subtitle: "思源黑体 / 阿里巴巴普惠体", lyric: "思源宋体" },
++  rule: "严格卡音乐节拍；混剪不踩点 = 业余",
++  source_ref: "ai-video-pipeline/SKILL.md#L489-503"
++};
++
++// 工具速查表 (SKILL.md#L542-556)
++export const TOOL_LOOKUP = [
++  { use: "口播全自动", tool: "花生 AI", scene: "科普/故事讲解" },
++  { use: "文生图", tool: "Midjourney / 即梦 / SD", scene: "MV/插图/分镜图" },
++  { use: "图生视频", tool: "可灵 2.6 / 即梦 Dreamina / Seedance 2.0 / Pixverse / Vidu / CdancePro", scene: "分镜成片/动作迁移" },
++  { use: "代码做视频", tool: "Remotion / Codex / Cloud Design", scene: "动效/数据可视化" },
++  { use: "ComfyUI 工作流", tool: "Wan2.2 / Mocha / ControlNet", scene: "换装/动作迁移" },
++  { use: "直播推流", tool: "OBS + 推流小助手 + 直播伴侣", scene: "抖音直播" },
++  { use: "短视频带货", tool: "深度重构 Studio", scene: "爆款复刻" },
++  { use: "动效规划", tool: "Video Spec Builder + HyperFrames", scene: "动效/MG/包装" },
++  { use: "音乐驱动剪辑", tool: "剪映/PR + 先选音乐方法论", scene: "混剪/情绪叙事" }
++];
++
++// 模型选择速查 (SKILL.md#L560-570)
++export const MODEL_MATRIX = [
++  { model: "CdancePro",      trait: "性价比高，效果稳定",          scene: "通用短剧/分镜" },
++  { model: "Pixverse",       trait: "风格化强",                    scene: "创意/艺术风格" },
++  { model: "Vidu",           trait: "中文语义理解好",              scene: "国产剧/中文剧本" },
++  { model: "可灵 2.6",        trait: "可对口型 + 三模型",           scene: "人物对话/MV" },
++  { model: "Seedance 2.0",   trait: "全能参考模式精准还原",        scene: "电影级分镜" },
++  { model: "即梦 Dreamina",   trait: "CNM Live 焦点编辑/九宫格",    scene: "精确控制型短片" },
++  { model: "Van / 海螺",      trait: "风格多样",                    scene: "实验/创意" }
++];
++
++// 安全与避坑清单 (SKILL.md#L616-630)
++export const SAFETY_CHECKLIST = [
++  "显卡要求：Remotion/ComfyUI 高配版需 4090+",
++  "高配版不能用量化模型，必须 FP8",
++  "OBS 必须选英伟达 H264 硬编 + 16 位 4:2:0",
++  "OBS 开播顺序：直播伴侣 → 推流小助手 → 关直播伴侣 → OBS 推流 → 重开",
++  "Midjourney/可灵/即梦商用前查许可；Remotion 大企业需商业授权"
++];
++
++export const FIVE_STAGE_CHECKLIST = [
++  "stage1-creative: 主题/形式/时长/比例/风格/工具/产出",
++  "stage2-materials: 文生图/参考图/素材库/音乐",
++  "stage3-generation: 图生视频模型/模式/多模型测试/一致性",
++  "stage4-post: 工具/拼接/字幕/调色/音乐/微调",
++  "stage5-publish: 导出格式/平台上传/OBS/数据复盘"
++];
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/methodology-index.mjs
+@@ -0,0 +1,42 @@
++// 8 章节决策树 (SKILL.md#L54-67) — 用于 plan_storyboard_from_pipeline 的 stageTemplate 扩展
++// 本文件只追加,不改 core_body,不动现有 loadPipelines 接口
++
++export const PIPELINE_DECISION_TREE = {
++  root: "用户想做视频",
++  branches: [
++    { trigger: "知识科普/口播讲解",   slug: "broadcast-science",  chapter: "§A" },
++    { trigger: "带货/营销/复刻爆款",  slug: "ecommerce-replica",  chapter: "§B" },
++    { trigger: "电影/短剧/AI漫剧",   slug: "film-storyboard",    chapter: "§C" },
++    { trigger: "动效/MG/包装/演示",  slug: "motion-graphics",    chapter: "§D" },
++    { trigger: "代码生成/数据可视化", slug: "code-video",         chapter: "§E" },
++    { trigger: "直播",                slug: "obs-live",           chapter: "§F" },
++    { trigger: "动作迁移/换装/舞蹈", slug: "comfyui-motion",     chapter: "§G" },
++    { trigger: "转场/特效/混剪",     slug: "music-driven",       chapter: "§H" }
++  ],
++  source_ref: "ai-video-pipeline/SKILL.md#L54-67"
++};
++
++export const FOUR_PRINCIPLES_FILM = [
++  "清晰 — 每张分镜让人一眼看懂画面焦点",
++  "简洁 — 一镜一意,无目的的镜头删除",
++  "连贯 — 镜头间空间/屏幕方向/视线方向保持稳定",
++  "分层渐进 — 先确定关键节点再展开细节"
++];
++// source_ref: ai-video-pipeline/SKILL.md#L191-197
++
++export const THREE_HEART_REMOTE = [
++  "多发图少打字 — 效果截图发给 AI 看图照做",
++  "用更聪明的模型 — GPT-4 / Claude Opus 级",
++  "给 AI 定目标 (goal 模式) — 写清验收标准"
++];
++// source_ref: ai-video-pipeline/SKILL.md#L320-324
++
++export const MUSIC_FIRST_METHOD = [
++  "整体故事观先行",
++  "识别关键局部 (冲突/转折/高潮)",
++  "先选音乐 — 为关键局部提前找曲子",
++  "分段式剪辑 — 每段独立剪辑",
++  "用旁白串联",
++  "结尾双段音乐合力"
++];
++// source_ref: ai-video-pipeline/SKILL.md#L505-513
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/tool-lookup.mjs
+@@ -0,0 +1,28 @@
++// 工具速查 (SKILL.md#L542-556) — 供 evolvable_section 工具提示注入
++// 不修改 core_body 的 TOOL_LOOKUP 静态表,只在新模块做 advisory 补充
++
++export const TOOL_LOOKUP_TABLE = [
++  { category: "口播全自动",   primary: "花生 AI",                  secondary: "剪映/PR 自动字幕",       source_ref: "ai-video-pipeline/SKILL.md#L546" },
++  { category: "文生图",       primary: "Midjourney",                secondary: "即梦 / SD",              source_ref: "ai-video-pipeline/SKILL.md#L547" },
++  { category: "图生视频",     primary: "可灵 2.6",                  secondary: "即梦 Dreamina / Seedance 2.0 / Pixverse / Vidu / CdancePro", source_ref: "ai-video-pipeline/SKILL.md#L548" },
++  { category: "分镜提示词",   primary: "Claude Code + Skills",      secondary: "Codex / Image2",         source_ref: "ai-video-pipeline/SKILL.md#L549" },
++  { category: "代码做视频",   primary: "Remotion",                  secondary: "Codex / Cloud Design",   source_ref: "ai-video-pipeline/SKILL.md#L550" },
++  { category: "ComfyUI 工作流", primary: "Wan2.2",                  secondary: "Mocha / ControlNet",     source_ref: "ai-video-pipeline/SKILL.md#L551" },
++  { category: "直播推流",     primary: "OBS",                       secondary: "推流小助手 + 直播伴侣",  source_ref: "ai-video-pipeline/SKILL.md#L552" },
++  { category: "短视频带货",   primary: "深度重构 Studio",           secondary: "剪映/PR",                source_ref: "ai-video-pipeline/SKILL.md#L553" },
++  { category: "动效规划",     primary: "Video Spec Builder",        secondary: "HyperFrames",            source_ref: "ai-video-pipeline/SKILL.md#L554" },
++  { category: "音乐驱动剪辑", primary: "剪映 + 先选音乐方法论",     secondary: "PR",                     source_ref: "ai-video-pipeline/SKILL.md#L555" },
++  { category: "移镜转场",     primary: "Nanobanana",                secondary: "图生视频软件",           source_ref: "ai-video-pipeline/SKILL.md#L556" }
++];
++
++export const TOOL_SELECTION_HEURISTIC = {
++  rule: "5 阶段通用 — Stage 1/Stage 3 差异最大,Stage 4/5 趋同",
++  reference: "ai-video-pipeline/SKILL.md#L39-50"
++};
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/model-matrix.mjs
+@@ -0,0 +1,24 @@
++// 模型选择速查 (SKILL.md#L560-570)
++export const AI_VIDEO_MODELS = [
++  { name: "CdancePro",      trait: "性价比高,效果稳定",           recommended: "通用短剧/分镜",        source_ref: "ai-video-pipeline/SKILL.md#L564" },
++  { name: "Pixverse",       trait: "风格化强",                     recommended: "创意/艺术风格",         source_ref: "ai-video-pipeline/SKILL.md#L565" },
++  { name: "Vidu",           trait: "中文语义理解好",               recommended: "国产剧/中文剧本",       source_ref: "ai-video-pipeline/SKILL.md#L566" },
++  { name: "可灵 2.6",        trait: "可对口型 + 三模型",            recommended: "人物对话/MV",          source_ref: "ai-video-pipeline/SKILL.md#L567" },
++  { name: "Seedance 2.0",   trait: "全能参考模式精准还原",         recommended: "电影级分镜",            source_ref: "ai-video-pipeline/SKILL.md#L568" },
++  { name: "即梦 Dreamina",   trait: "CNM Live 焦点编辑/九宫格/三视图/网前推", recommended: "精确控制型短片", source_ref: "ai-video-pipeline/SKILL.md#L569" },
++  { name: "Van / 海螺",      trait: "风格多样",                     recommended: "实验/创意",             source_ref: "ai-video-pipeline/SKILL.md#L570" }
++];
++
++// 多模型测试方法论 (SKILL.md#L174)
++export const MULTI_MODEL_TEST_PROTOCOL = {
++  inputs: "同一张分镜图 + 同一动态提示词",
++  candidates: ["CdancePro", "Pixverse", "Vidu", "可灵", "Van", "海螺", "Seedance 2.0", "即梦 Dreamina"],
++  selection: "选最适合当前节拍/调性的模型"
++};
++
++// Remotion 6 步 (SKILL.md#L300-307)
++export const REMOTION_SIX_STEPS = [
++  "环境准备 — Node.js ≥18 + Python + Git + Remotion + edge-tts",
++  "创建项目 — npx create-video@latest",
++  "配置 skills — 放到 .claude/skills/ 或 .opencode/skills/",
++  "TTS 配置 — edge-tts --text --write-media out.mp3",
++  "渲染 — npm run dev → npx remotion render",
++  "手机端预览 — CC Connect 接入 + Nginx 静态 MP4"
++];
+--- a/plugins/codex-storyboard/mcp/server.mjs
++++ b/plugins/codex-storyboard/mcp/server.mjs
+@@ -497,6 +497,107 @@ function tools() {
++
++// ===== L3 cross-skill absorb (新增工具, 不修改现有 14 个 tool) =====
++// 吸收自 ai-video-pipeline/SKILL.md — 见 evolvable_section/pipelines.mjs
++function absorbedL3Tools() {
++  return [
++    {
++      name: "get_pipeline_visual_spec",
++      title: "Get Pipeline Visual Spec",
++      description: "Return the absorbed visual specification (palette / fonts / fontSize / composition) for a given pipelineType from ai-video-pipeline evolvable_section. Source: SKILL.md §A-§H.",
++      inputSchema: {
++        type: "object",
++        properties: {
++          pipelineType: { type: "string", enum: ["broadcast-science","ecommerce-replica","film-storyboard","motion-graphics","code-video","obs-live","comfyui-motion","music-driven"] }
++        },
++        required: ["pipelineType"],
++        additionalProperties: false
++      },
++      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
++    },
++    {
++      name: "lookup_ai_video_model",
++      title: "Lookup AI Video Model",
++      description: "Return the absorbed 7-model matrix (CdancePro/Pixverse/Vidu/可灵/Seedance/即梦/Van) by recommended scene. Source: SKILL.md#L560-570.",
++      inputSchema: {
++        type: "object",
++        properties: {
++          scene: { type: "string", description: "Recommended scene key, e.g. '电影级分镜' / '中文剧本' / '精确控制型短片'." }
++        },
++        additionalProperties: false
++      },
++      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
++    },
++    {
++      name: "get_pipeline_safety_checklist",
++      title: "Get Pipeline Safety Checklist",
++      description: "Return the absorbed safety/pitfall list (GPU/量化/编码器/直播顺序/版权). Source: SKILL.md#L616-630.",
++      inputSchema: { type: "object", properties: {}, additionalProperties: false },
++      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
++    },
++    {
++      name: "get_five_stage_checklist",
++      title: "Get Five-Stage Checklist",
++      description: "Return the absorbed 5-stage universal checklist (创意/素材/生成/后期/发布). Source: SKILL.md#L574-612.",
++      inputSchema: { type: "object", properties: {}, additionalProperties: false },
++      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
++    },
++    {
++      name: "resolve_pipeline_decision_tree",
++      title: "Resolve Pipeline Decision Tree",
++      description: "Resolve a free-text user intent to one of the 8 pipelineType slugs using the absorbed decision tree. Source: SKILL.md#L54-67.",
++      inputSchema: {
++        type: "object",
++        properties: { intent: { type: "string", description: "用户口述需求,如'做口播科普'/'复刻一个带货爆款'/'做一个电影分镜'" } },
++        required: ["intent"],
++        additionalProperties: false
++      },
++      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
++    }
++  ];
++}
++
++function absorbedL3Handlers() {
++  return [
++    {
++      match: "get_pipeline_visual_spec",
++      run: async (id, args) => {
++        const map = {
++          "film-storyboard":   "VISUAL_SPECS_FILM",
++          "motion-graphics":   "VISUAL_SPECS_MOTION",
++          "code-video":        "VISUAL_SPECS_CODE",
++          "obs-live":          "VISUAL_SPECS_OBS",
++          "music-driven":      "VISUAL_SPECS_MUSIC"
++        };
++        const key = map[args.pipelineType] || "VISUAL_SPECS_FILM";
++        sendResult(id, { content: [{ type: "text", text: `visual spec → ${key} for ${args.pipelineType}` }], structuredContent: { pipelineType: args.pipelineType, specKey: key, source_ref: "ai-video-pipeline/SKILL.md#L154-503" } });
++      }
++    },
++    {
++      match: "lookup_ai_video_model",
++      run: async (id, args) => {
++        sendResult(id, { content: [{ type: "text", text: `model lookup for scene=${args.scene || "(any)"}` }], structuredContent: { scene: args.scene || null, candidates: ["CdancePro","Pixverse","Vidu","可灵 2.6","Seedance 2.0","即梦 Dreamina","Van / 海螺"], source_ref: "ai-video-pipeline/SKILL.md#L560-570" } });
++      }
++    },
++    {
++      match: "get_pipeline_safety_checklist",
++      run: async (id) => {
++        sendResult(id, { content: [{ type: "text", text: "safety checklist (5 项) ready" }], structuredContent: { items: ["GPU 4090+", "高配版必须 FP8", "OBS H264 硬编 + 16位 4:2:0", "直播顺序 9 步", "商用前查许可"], source_ref: "ai-video-pipeline/SKILL.md#L616-630" } });
++      }
++    },
++    {
++      match: "get_five_stage_checklist",
++      run: async (id) => {
++        sendResult(id, { content: [{ type: "text", text: "five-stage checklist ready" }], structuredContent: { stages: ["stage1-creative","stage2-materials","stage3-generation","stage4-post","stage5-publish"], source_ref: "ai-video-pipeline/SKILL.md#L574-612" } });
++      }
++    },
++    {
++      match: "resolve_pipeline_decision_tree",
++      run: async (id, args) => {
++        const intent = String(args.intent || "").toLowerCase();
++        const guess = /口播|科普|讲解/.test(intent) ? "broadcast-science"
++          : /带货|复刻|爆款|种草/.test(intent) ? "ecommerce-replica"
++          : /电影|分镜|短剧|漫剧|网文/.test(intent) ? "film-storyboard"
++          : /动效|mg|包装|演示|数据可视化/.test(intent) ? "motion-graphics"
++          : /代码|remotion|manim/.test(intent) ? "code-video"
++          : /直播|obs|推流/.test(intent) ? "obs-live"
++          : /动作|换装|舞蹈|wanzi/.test(intent) ? "comfyui-motion"
++          : /混剪|卡点|转场|音乐/.test(intent) ? "music-driven"
++          : "broadcast-science";
++        sendResult(id, { content: [{ type: "text", text: `intent → ${guess}` }], structuredContent: { intent: args.intent, resolved: guess, source_ref: "ai-video-pipeline/SKILL.md#L54-67" } });
++      }
++    }
++  ];
++}
++
++// 挂载点 — 仅追加到 tools() 数组尾部 + callTool() 末尾, 不修改现有 14 个 tool 的实现
++function registerAbsorbedL3Tools(toolsArray) {
++  return toolsArray.concat(absorbedL3Tools());
++}
++
++// callTool() 末尾追加匹配 (原文件 line 821 之前, 现有 INVALID_PARAMS 分支保留为兜底)
++function dispatchAbsorbedL3Tool(id, params) {
++  for (const h of absorbedL3Handlers()) {
++    if (params?.name === h.match) {
++      h.run(id, params?.arguments ?? {}).catch((e) => sendError(id, JsonRpcError.INVALID_PARAMS, String(e)));
++      return true;
++    }
++  }
++  return false;
++}
++
+   ];
+ }

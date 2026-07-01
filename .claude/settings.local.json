@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la \"C:\\\\Users\\\\hp\\\\OneDrive\\\\240 - 项目\\\\codex-storyboard\")",
+      "Read(//c/Users/hp/OneDrive/240 - 项目/codex-storyboard/**)"
+    ]
+  }
+}

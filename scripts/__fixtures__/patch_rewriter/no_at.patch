@@ -1,0 +1,7 @@
+diff --git a/test-runs/l3-retry-v2/sandbox/example_file3.txt b/test-runs/l3-retry-v2/sandbox/example_file3.txt
+new file mode 100644
+--- /dev/null
++++ b/test-runs/l3-retry-v2/sandbox/example_file3.txt
++line A
++line B
++line C

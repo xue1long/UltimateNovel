@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "task_id": "test_l1_a7f3e2:monitor-evolve-001",
+  "timestamp": "2026-06-30T23:35:00.000Z",
+  "skill_id": "codex-storyboard",
+  "section": "runtime_params",
+  "level": "L1",
+  "action": {
+    "kind": "param_update",
+    "param_path": "runtime_params.aspectRatios.21:9",
+    "from_value": null,
+    "to_value": { "width": 2520, "height": 1080 }
+  },
+  "patch_ref": {
+    "path": "C:\\Users\\hp\\OneDrive\\240 - 项目\\skill-evolution-studio\\test-runs\\l1-smoke-test\\02-change-plan\\payload.patch",
+    "hash": "sha256:bc3a8054f46a3a53c27484279b416e39650d4fe316f644b6404d507ba253c035"
+  },
+  "verification": {
+    "metrics": ["error_rate", "regression_test_pass_rate"],
+    "duration_ms": 600000,
+    "rollback_on_breach": true,
+    "thresholds": {
+      "error_rate_max": 0.01,
+      "regression_test_pass_rate_min": 1.0
+    }
+  },
+  "judge_ref": "test_l1_a7f3e2:monitor-evolve-001",
+  "status": "approved",
+  "reject_reason": null
+}

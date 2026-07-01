@@ -1,0 +1,45 @@
+{
+  "task_id": "test_l3_a1b2c3:monitor-evolve-001",
+  "skill_id": "codex-storyboard",
+  "skill_level": "tool",
+  "context": {
+    "skill_level": "tool",
+    "weekly_run_count": 47,
+    "weekly_fail_rate": 0.06,
+    "consecutive_same_error": 0,
+    "current_quota": {
+      "weekly_used": 0,
+      "weekly_limit": 3,
+      "monthly_cross_used": 0,
+      "monthly_cross_limit": 2
+    },
+    "archive_anomaly": null,
+    "trigger_source": "manual",
+    "author": "monitor",
+    "pain_trigger_reason": "feature_gap",
+    "pain_snapshot_note": "codex-storyboard v0.5.2 currently hard-codes ai-video-pipeline as its sole cross-skill pipeline source (plugins/codex-storyboard/mcp/pipelines.js CANDIDATE_PATHS). No additional upstream video-pipeline knowledge skills can be absorbed without rewriting the loader. This is a structural capability gap, not a reliability failure."
+  },
+  "requested": {
+    "requested_level": "L3",
+    "requested_source_skill_id": "ai-video-pipeline",
+    "requested_absorption_ratio": 0.35,
+    "absorption_target": "8 章节方法论 + 视觉规范 + 工具/模型矩阵 + 安全清单",
+    "force_trigger": true,
+    "force_trigger_auth": "orchestrator_test_mode",
+    "force_trigger_flag": "orchestrator_force_l3"
+  },
+  "metadata": {
+    "plan_id": "test_l3_a1b2c3",
+    "task_id": "test_l3_a1b2c3:monitor-evolve-001",
+    "create_time": "2026-06-30T00:00:00Z",
+    "timestamp": "2026-06-30T00:00:00Z",
+    "monitor_notes_for_analyzer": [
+      "Trigger is FORCE L3 by orchestrator (not pain-driven). Pain snapshot below threshold on all 3 axes (fail_rate 0.06 < 0.15; consecutive 0 < 3; run_count 47 >= 30 but only barely).",
+      "Source skill ai-video-pipeline SKILL.md is real, 684 lines, 8 pipeline sections (A-H) + 5-stage checklist + tool matrix + safety list. Verified at C:\\Users\\hp\\OneDrive\\240 - \\u9879\\u76ee\\ai-video-pipeline\\SKILL.md.",
+      "Target codex-storyboard v0.5.2 already has 8 templates in public/templates/index.json matching ai-video-pipeline's 8 pipelineType slugs 1:1 (broadcast-science, ecommerce-replica, film-storyboard, motion-graphics, code-video, obs-live, comfyui-motion, music-driven). Absorption surface is well-defined.",
+      "MCP loader (plugins/codex-storyboard/mcp/pipelines.js) hardcodes ai-video-pipeline paths; cross-skill absorption would need to keep that contract stable (do not break existing loadPipelines interface).",
+      "schema-strict: trigger_source enum in TASK-MESSAGE-SCHEMA §2 is ['scheduled','archive_wakeup','manual']. Forced L3 is not in enum; used 'manual' (closest legal value per WORKFLOW.md §1.2 option 2 — explicit plan task trigger). The orchestrator force intent is preserved in metadata.requested.force_trigger_flag and in monitor-report.md.",
+      "Quota: weekly_used=0, monthly_cross_used=0. Plenty of headroom for this L3 (consumes 1 monthly cross-skill quota unit if approved)."
+    ]
+  }
+}

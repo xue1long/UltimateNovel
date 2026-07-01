@@ -1,0 +1,51 @@
+{
+  "task_id": "test_l3_a1b2c3",
+  "level": "L4",
+  "modify_path": "evolvable_section/",
+  "modify_action": "core_logic_fix",
+  "rule_list": [
+    {
+      "rule_id": "R-l4-fix-001",
+      "anchor": "mcp/pipelines.js line 4",
+      "source_ref": "Auditor report finding 4.2 (test_l3_a1b2c3)",
+      "snippet": "import { existsSync } from \"node:fs\";\nimport { dirname, resolve } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\n// R-l4-fix-001: 删除 ./pipeline-parser.js 引用，改为内联实现（见 R-l4-fix-002）",
+      "rationale": "修复加载即崩缺陷：./pipeline-parser.js 文件不存在，import 失败导致整个 mcp server 无法启动。L4 采用更小变更策略——删除该 import 而非新建文件。"
+    },
+    {
+      "rule_id": "R-l4-fix-002",
+      "anchor": "mcp/pipelines.js inline (替换原 parseSkillMarkdown 调用)",
+      "source_ref": "ai-video-pipeline/SKILL.md#L54-67 (决策树) + L71/L109/L147/L215/L268/L348/L420/L483 (8 章节锚点)",
+      "snippet": "// 8 章节解析内联实现（最小可用版本）\nconst PIPELINE_TYPE_SLUGS = [\n  \"broadcast-science\",   // §A L71\n  \"ecommerce-replica\",   // §B L109\n  \"film-storyboard\",     // §C L147\n  \"motion-graphics\",     // §D L215\n  \"code-video\",          // §E L268\n  \"obs-live\",            // §F L348\n  \"comfyui-motion\",      // §G L420\n  \"music-driven\"         // §H L483\n];\n\nexport async function parseSkillMarkdown(skillPath) {\n  const { readFile } = await import(\"node:fs/promises\");\n  const text = await readFile(skillPath, \"utf8\");\n  // 用 ^## §([A-H]) 锚点切分 8 章节\n  const sectionRe = /^## §([A-H]) [^\\n]+$/gm;\n  const matches = [...text.matchAll(sectionRe)];\n  return matches.map((m, i) => {\n    const start = m.index;\n    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;\n    const slug = PIPELINE_TYPE_SLUGS.find(s => s[0].toLowerCase() === m[1].toLowerCase());\n    return {\n      pipelineType: slug,\n      letter: m[1],\n      title: m[0].replace(/^## /, \"\"),\n      body: text.slice(start, end),\n    };\n  });\n}",
+      "rationale": "内联最小可用解析器：只切 §A-§H 章节锚点 + slug 映射，足以满足 pipelines.js 当前调用面（loadPipelines/getPipeline 只读 pipelineType）。后续 L3 在 evolvable_section/pipelines.mjs 替换为完整版。"
+    },
+    {
+      "rule_id": "R-l4-add-003",
+      "anchor": "plugins/codex-storyboard/app/public/templates/obs-live.md",
+      "source_ref": "ai-video-pipeline/SKILL.md#L386-402 (OBS §F 开播 9 步 + 关播 2 步) + L374-383 (OBS 关键参数表)",
+      "snippet": "# 视觉规范：OBS 直播 · 推流配置可读\n\n适用于 `pipelineType=obs-live` 的抖音 / B站 / YouTube 直播配置。\n\n## OBS 关键参数（来自 SKILL.md §F）\n\n| 项 | 设置 |\n|---|---|\n| 视频编码器 | **英伟达 H264 硬编**（不能选软件编码） |\n| 分辨率 | 竖屏 1080×1920 / 横屏 1920×1080 |\n| 码率控制 | CBR（恒定比特率） |\n| 码率 | 6000-20000（越高越清晰） |\n| 关键帧 | 2 |\n| 预设 | P7（最高质量） |\n| 色彩格式 | **16 位 4:2:0**（不能选错） |\n| 进程优先级 | 高 |\n\n## 开播流程（顺序至关重要）\n\n1. 直播伴侣里点击\"开始直播\"\n2. 打开推流小助手，登录账号，点击\"获取推流码\"\n3. **关闭直播伴侣**（只勾选第二个\"关闭推流\"，第一个不要勾）\n4. 复制推流地址\n5. OBS → 设置 → 直播 → 服务器粘贴服务\n6. 密钥栏粘贴推流密钥 → 应用 → 确定\n7. 关闭推流小助手\n8. OBS 点击\"开始推流\"\n9. **重新打开直播伴侣**，提示\"恢复直播画面\"时点\"恢复\"\n\n## 关播流程（顺序至关重要）\n\n1. **先停止 OBS 推流**\n2. 再在直播伴侣里点关播",
+      "rationale": "补全 DESIGN.md 模板以匹配 index.json 8 个 slug。内容严格源自 SKILL.md §F，确保 codex-storyboard 在选用 obs-live pipelineType 时有对应视觉规范可读。"
+    },
+    {
+      "rule_id": "R-l4-scaffold-004",
+      "anchor": "plugins/codex-storyboard/evolvable_section/{pipelines.mjs, methodology-index.mjs, tool-lookup.mjs, model-matrix.mjs}",
+      "source_ref": "L3 evolvable_section 落点预铺（task_l3 后续任务）",
+      "snippet": "// pipelines.mjs 骨架（占位）\n/**\n * 8 章节方法论 JS 入口（L4 骨架版）\n * 内容由后续 L3 任务填入。\n */\nexport function loadPipeline(slug) {\n  // TODO(L3): 从 ai-video-pipeline/SKILL.md 解析 8 章节并返回指定 slug 的方法论对象\n  return null;\n}\n\n// methodology-index.mjs 骨架（占位）\n/**\n * 决策树入口（L4 骨架版）\n * 先返回固定 8 slug 列表（与 index.json 一致）。\n */\nexport const SLUGS = [\n  \"broadcast-science\", \"ecommerce-replica\", \"film-storyboard\",\n  \"motion-graphics\", \"code-video\", \"obs-live\",\n  \"comfyui-motion\", \"music-driven\"\n];\n\n// tool-lookup.mjs 骨架（占位）\n/**\n * 11 类工具速查（L4 骨架版）\n * 先返回空 Map，由后续 L3 任务填充。\n */\nexport const TOOL_LOOKUP = new Map();\n\n// model-matrix.mjs 骨架（占位）\n/**\n * 7 模型矩阵（L4 骨架版）\n * 先返回空 Map，由后续 L3 任务填充。\n */\nexport const MODEL_MATRIX = new Map();",
+      "rationale": "为 L3 evolvable_section 落点预铺 4 个空骨架文件：L4 只搭骨架（空函数 + JSDoc），不实现具体内容；让 L3 任务有明确的 modify_path 与 modify_action 入口。4 个文件分别对应 8 章节方法论、决策树、工具速查、模型矩阵 4 个职责面。"
+    }
+  ],
+  "suggest_level": "L4",
+  "is_cross_learn": false,
+  "source_skill_id": null,
+  "linked_case_ids": [],
+  "patch_ref": {
+    "path": "test-runs/r3b-l4-refactor/01-change-plan/payload.patch",
+    "hash": "sha256:d12754acdf6d2c5e68b035e3c77e8814877d4cedfcec8af5c147c8931ca2c36d"
+  },
+  "author": "analyzer",
+  "linked_failure": {
+    "task_id": "test_l3_a1b2c3",
+    "judge_stage": "l3_admission",
+    "verdict": "rejected",
+    "auditor_recommendation": "R3b (L4 core_logic_fix)"
+  }
+}

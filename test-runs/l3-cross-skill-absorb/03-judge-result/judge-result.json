@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "task_id": "test_l3_a1b2c3:monitor-evolve-001:judge-001",
+  "timestamp": "2026-06-30T01:00:00.000Z",
+  "skill_id": "codex-storyboard",
+  "section": "evolvable_section",
+  "level": "L3",
+  "action": {
+    "kind": "skill_absorb",
+    "source_skill_id": "ai-video-pipeline",
+    "absorption_ratio": 0.35,
+    "shadow_pct": 0.01
+  },
+  "patch_ref": {
+    "path": "C:\\Users\\hp\\OneDrive\\240 - 项目\\skill-evolution-studio\\test-runs\\l3-cross-skill-absorb\\02-change-plan\\payload.patch",
+    "hash": "sha256:d2c70cd078b479a00a5ebbb47bb6737c5df853df50e9b7c0df33a68780800951"
+  },
+  "verification": {
+    "metrics": ["error_rate", "p95_latency_ms", "shadow_match_rate"],
+    "duration_ms": 86400000,
+    "rollback_on_breach": true,
+    "thresholds": {
+      "error_rate_max": 0.005,
+      "p95_latency_ms_max": 8000,
+      "shadow_match_rate_min": 0.95
+    }
+  },
+  "judge_ref": "test_l3_a1b2c3:monitor-evolve-001:judge-001",
+  "status": "rejected",
+  "reject_reason": {
+    "failed_check": "l3_admission",
+    "evidence": {
+      "rule_field": "rules.l3_admission",
+      "rule_value": "source_success_rate>=0.95 AND similarity_threshold>=0.80 AND min_sample_size>=100 AND stability_hours>=72 (ALL must pass)",
+      "observed": "source_success_rate=1.00 (PASS) AND similarity_threshold=~0.95 (PASS) AND min_sample_size=0 (FAIL: 0<100) AND stability_hours=0 (FAIL: 0<72); 2 of 4 sub-criteria fail"
+    },
+    "remediation": "wait_skill_maturity:min_sample_size>=100,stability_hours>=72; if urgent, provide_manual_evidence:rules.l3_admission.{sample_size_provenance,stability_observation_log} (e.g. MONITOR-side cumulative runs + cold-start timeline)"
+  }
+}

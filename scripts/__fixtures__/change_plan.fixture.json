@@ -1,0 +1,17 @@
+{
+  "skill_id": "docx",
+  "section": "runtime_params",
+  "modify_action": "param_update",
+  "riskSuggestion": "L1",
+  "suggest_level": "L1",
+  "modify_path": "evolvable_section.runtime_params",
+  "rule_list": [],
+  "is_cross_learn": false,
+  "source_skill_id": null,
+  "patch_ref": {
+    "path": "~/.mavis/plans/plan_d35d2680/workspace/drafts/analyzer/docx/t-9f1c.patch",
+    "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "linked_case_ids": [],
+  "author": "analyzer"
+}

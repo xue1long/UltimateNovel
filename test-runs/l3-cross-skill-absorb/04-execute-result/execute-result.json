@@ -1,0 +1,22 @@
+{
+  "execute_result": {
+    "task_id": "test_l3_a1b2c3:monitor-evolve-001:judge-001",
+    "skill_id": "codex-storyboard",
+    "section": "evolvable_section",
+    "level": "L3",
+    "status": "no_op",
+    "status_reason": "judge_rejected_l3_admission",
+    "applied_at": null,
+    "rolled_back_at": null,
+    "shadow_metrics": null,
+    "rollback_flag": false,
+    "rollback_reason": null,
+    "artifact_path": null,
+    "core_body_touched": false,
+    "wakeup_kind": "none",
+    "lock_duration_days": null,
+    "trace_id": "test_l3_a1b2c3:monitor-evolve-001:judge-001",
+    "author": "executor",
+    "executor_notes": "JudgeResult.status == 'rejected' (failed_check='l3_admission': min_sample_size=0<100 AND stability_hours=0<72, 2 of 4 sub-criteria fail). Per JudgeResult.schema.md §3 + TASK-MESSAGE-SCHEMA.md §5 + WORKFLOW.md §5, executor strictly performs no-op: no patch applied, no shadow canary spun up, no artifact written. No-op path is the only legal response to rejected status — executor has no judgment authority to override judge. Quota not consumed per WORKFLOW.md §5.4 (rejected is 'not passed', not a failed iteration)."
+  }
+}

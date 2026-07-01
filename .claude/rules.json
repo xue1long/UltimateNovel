@@ -1,0 +1,150 @@
+{
+  "version": "1.0.0",
+  "pain": {
+    "failure_rate_threshold": 0.15,
+    "sample_size_threshold": 30,
+    "consecutive_error_threshold": 3
+  },
+  "archive_wakeup": {
+    "archive_failure_rate": 0.25,
+    "archive_duration_hours": 2,
+    "post_wakeup_lock_days": 30
+  },
+  "skill_level": {
+    "core_allowed_levels": [
+      "L1"
+    ],
+    "tool_allowed_levels": [
+      "L1",
+      "L2"
+    ],
+    "archive_allowed_levels": [
+      "L1_ARCHIVE_WAKEUP"
+    ]
+  },
+  "quota": {
+    "weekly_iteration_quota": 3,
+    "monthly_cross_skill_quota": 5
+  },
+  "l1_param": {
+    "delta_max_pct": 50
+  },
+  "l3_admission": {
+    "source_success_rate": 0.95,
+    "similarity_threshold": 0.8,
+    "min_sample_size": 100,
+    "stability_hours": 72
+  },
+  "circuit_breaker": {
+    "consecutive_failures": 3
+  },
+  "l3_canary": {
+    "pct": 0.01,
+    "duration_hours": 24,
+    "metrics": [
+      "error_rate",
+      "p95_latency"
+    ]
+  },
+  "stop_loss": {
+    "quarterly_rollback_threshold": 3,
+    "p0_minutes_threshold": 5
+  },
+  "graphify": {
+    "version": "1.0.0",
+    "graph_path": "~/.mavis/agents/skill-evolution-shared/proactivity/graph/graph.json",
+    "report_path": "~/.mavis/agents/skill-evolution-shared/proactivity/graph/GRAPH_REPORT.md",
+    "manifest_path": "~/.mavis/agents/skill-evolution-shared/proactivity/graph/manifest.json",
+    "default_backend": "ollama",
+    "allowed_backends": [
+      "ollama",
+      "claude-cli"
+    ],
+    "forbidden_backends": [
+      "claude",
+      "openai",
+      "gemini",
+      "deepseek",
+      "azure",
+      "bedrock"
+    ],
+    "query_timeout_ms": 30000,
+    "max_hops": 3,
+    "min_confidence": "EXTRACTED",
+    "fallback_on_unavailable": true,
+    "audit_tag_prefix": "[ADVISORY]"
+  },
+  "cost": {
+    "version": "1.0.0",
+    "currency": "USD",
+    "budget": {
+      "monthly_total_usd": 50,
+      "per_task_usd_soft_cap": 5,
+      "per_task_usd_hard_cap": 20,
+      "l3_canary_window_usd": 10
+    },
+    "tracking": {
+      "log_path": "~/.mavis/agents/skill-evolution-shared/proactivity/cost.jsonl",
+      "fields": [
+        "ts",
+        "agent_name",
+        "task_id",
+        "action",
+        "model",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "reasoning_tokens"
+      ]
+    },
+    "service_tier": {
+      "default": "standard",
+      "priority_eligible": [
+        "archive_wakeup",
+        "judge_l4_hold"
+      ],
+      "priority_multiplier": 1.5
+    },
+    "alert_thresholds": {
+      "monthly_pct_warning": 70,
+      "monthly_pct_critical": 90,
+      "on_exceed": "freeze_non_l4"
+    },
+    "rollback_on_quota_exceed": true,
+    "audit_tag": "[ADVISORY]"
+  },
+  "harness": {
+    "version": "1.0.0",
+    "compatible_models": [
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.7-highspeed",
+      "claude-opus-4-6",
+      "gpt-4.1-mini"
+    ],
+    "default_model": "MiniMax-M3",
+    "model_validation": {
+      "on_startup": true,
+      "on_action": false,
+      "fallback_on_unknown": "default_model",
+      "strict_mode": false
+    },
+    "model_specific_overrides": {
+      "MiniMax-M3": {
+        "thinking_default": "disabled",
+        "supports_images": true,
+        "supports_video": true
+      },
+      "MiniMax-M2.7-highspeed": {
+        "thinking_uncontrollable": true,
+        "supports_images": false,
+        "graphify_compatible": false
+      },
+      "claude-opus-4-6": {
+        "thinking_default": "enabled",
+        "supports_images": true
+      }
+    },
+    "co_evolution_log": "~/.mavis/agents/skill-evolution-shared/proactivity/model-harness-log.jsonl"
+  }
+}

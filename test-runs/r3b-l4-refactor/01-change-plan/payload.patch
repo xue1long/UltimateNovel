@@ -1,0 +1,153 @@
+--- a/plugins/codex-storyboard/mcp/pipelines.js
++++ b/plugins/codex-storyboard/mcp/pipelines.js
+@@ -1,8 +1,68 @@
+ import { existsSync } from "node:fs";
+ import { dirname, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { parseSkillMarkdown, PIPELINE_TYPE_SLUGS } from "./pipeline-parser.js";
++// R-l4-fix-001: 删除 ./pipeline-parser.js 引用（该文件不存在，导致加载即崩）
++// R-l4-fix-002: 内联 8 章节解析最小可用实现（§A-§H 锚点切分）
++import { readFile } from "node:fs/promises";
++
++// 8 章节 slug（与 index.json / SKILL.md §A-§H 一一对应）
++export const PIPELINE_TYPE_SLUGS = [
++  "broadcast-science",   // §A  口播科普
++  "ecommerce-replica",   // §B  带货爆款复刻
++  "film-storyboard",     // §C  电影分镜
++  "motion-graphics",     // §D  动效视频
++  "code-video",          // §E  代码做视频
++  "obs-live",            // §F  OBS 直播
++  "comfyui-motion",      // §G  ComfyUI 动作迁移
++  "music-driven"         // §H  音乐驱动剪辑
++];
++
++const SECTION_ANCHOR_RE = /^## §([A-H]) [^\n]+$/gm;
++
++export async function parseSkillMarkdown(skillPath) {
++  const text = await readFile(skillPath, "utf8");
++  const matches = [...text.matchAll(SECTION_ANCHOR_RE)];
++  return matches.map((m, i) => {
++    const start = m.index;
++    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
++    const letter = m[1];
++    const slug = PIPELINE_TYPE_SLUGS.find((s) => s[0].toLowerCase() === letter.toLowerCase());
++    return {
++      pipelineType: slug,
++      letter,
++      title: m[0].replace(/^## /, ""),
++      body: text.slice(start, end),
++    };
++  });
++}
+
+ const here = dirname(fileURLToPath(import.meta.url));
+ const pluginRoot = resolve(here, "..");
+--- a/plugins/codex-storyboard/app/public/templates/obs-live.md
++++ b/plugins/codex-storyboard/app/public/templates/obs-live.md
+@@ -1,3 +1,45 @@
++# 视觉规范：OBS 直播 · 推流配置可读
++
++适用于 `pipelineType=obs-live` 的抖音 / B站 / YouTube 直播配置。
++
++## OBS 关键参数（来自 SKILL.md §F）
++
++| 项 | 设置 |
++|---|---|
++| 视频编码器 | **英伟达 H264 硬编**（不能选软件编码） |
++| 分辨率 | 竖屏 1080×1920 / 横屏 1920×1080 |
++| 码率控制 | CBR（恒定比特率） |
++| 码率 | 6000-20000（越高越清晰） |
++| 关键帧 | 2 |
++| 预设 | P7（最高质量） |
++| 色彩格式 | **16 位 4:2:0**（不能选错） |
++| 进程优先级 | 高 |
++
++## 开播流程（顺序至关重要）
++
++1. 直播伴侣里点击"开始直播"
++2. 打开推流小助手，登录账号，点击"获取推流码"
++3. **关闭直播伴侣**（只勾选第二个"关闭推流"，第一个不要勾）
++4. 复制推流地址
++5. OBS → 设置 → 直播 → 服务器粘贴服务
++6. 密钥栏粘贴推流密钥 → 应用 → 确定
++7. 关闭推流小助手
++8. OBS 点击"开始推流"
++9. **重新打开直播伴侣**，提示"恢复直播画面"时点"恢复"
++
++## 关播流程（顺序至关重要）
++
++1. **先停止 OBS 推流**
++2. 再在直播伴侣里点关播
++
++## 避坑
++
++- 不要选错视频编码器（必须英伟达 H264 硬编）
++- 不要选错色彩格式（必须 16 位 4:2:0）
++- 不要打乱开播顺序（账号可能出问题）
++- 不要打乱关播顺序
++
+ # 视觉规范：OBS 直播 · 推流配置可读
+
+ 适用于 `pipelineType=obs-live` 的抖音 / B站 / YouTube 直播配置。
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/pipelines.mjs
+@@ -0,0 +1,12 @@
++// pipelines.mjs — 8 章节方法论 JS 入口（L4 骨架版）
++// 占位实现：L3 任务负责填充具体内容。
++
++/**
++ * 从 ai-video-pipeline/SKILL.md 加载指定 slug 的方法论对象。
++ * @param {string} slug  8 章节之一（broadcast-science / ecommerce-replica / ...）
++ * @returns {object|null} 方法论对象，未实现时返回 null
++ */
++export function loadPipeline(slug) {
++  // TODO(L3): 用 SKILL.md §A-§H 解析结果填充此函数
++  return null;
++}
++
++export { PIPELINE_TYPE_SLUGS } from "./methodology-index.mjs";
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/methodology-index.mjs
+@@ -0,0 +1,13 @@
++// methodology-index.mjs — 决策树入口（L4 骨架版）
++// 占位实现：先返回固定 8 slug 列表（与 templates/index.json 一致）。
++
++export const PIPELINE_TYPE_SLUGS = [
++  "broadcast-science",   // §A
++  "ecommerce-replica",   // §B
++  "film-storyboard",     // §C
++  "motion-graphics",     // §D
++  "code-video",          // §E
++  "obs-live",            // §F
++  "comfyui-motion",      // §G
++  "music-driven"         // §H
++];
++
++/** @returns {string[]} 8 slug 列表 */
++export function listPipelines() {
++  return PIPELINE_TYPE_SLUGS.slice();
++}
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/tool-lookup.mjs
+@@ -0,0 +1,8 @@
++// tool-lookup.mjs — 11 类工具速查（L4 骨架版）
++// 占位实现：先返回空 Map，L3 任务负责填充。
++
++/**
++ * 工具速查表。L3 任务将基于 SKILL.md 11 类工具（花生 AI / Studio / 剪映 / Remotion /
++ * ComfyUI / OBS / Codex 等）填充。
++ * @type {Map<string, { name: string, stage: number, skill: string }>}
++ */
++export const TOOL_LOOKUP = new Map();
+--- /dev/null
++++ b/plugins/codex-storyboard/evolvable_section/model-matrix.mjs
+@@ -0,0 +1,8 @@
++// model-matrix.mjs — 7 模型矩阵（L4 骨架版）
++// 占位实现：先返回空 Map，L3 任务负责填充。
++
++/**
++ * 7 模型矩阵。即梦 / SD / Omini / NanoBanana / Pixverse / Vidu / 可灵 / Van / 海螺 等。
++ * L3 任务将填充分辨率 / 帧数 / 推荐场景 / 避坑等维度。
++ * @type {Map<string, { name: string, capability: string[] }>}
++ */
++export const MODEL_MATRIX = new Map();

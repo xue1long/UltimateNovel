@@ -1,0 +1,19 @@
+--- a/app/server.mjs
++++ b/app/server.mjs
+@@ -34,6 +34,7 @@ const aspectRatios = {
+   "16:9": { width: 1920, height: 1080 },
+   "3:4": { width: 1080, height: 1440 },
+   "4:3": { width: 1440, height: 1080 },
+-  "1:1": { width: 1080, height: 1080 }
++  "1:1": { width: 1080, height: 1080 },
++  "21:9": { width: 2520, height: 1080 }
+ };
+--- a/mcp/server.mjs
++++ b/mcp/server.mjs
+@@ -10,7 +10,7 @@ const SERVER_NAME = "Codex Storyboard MCP";
+ const SERVER_VERSION = "0.5.2";
+ const DEFAULT_URL = "http://127.0.0.1:43218";
+-const ASPECT_RATIOS = ["9:16", "16:9", "3:4", "4:3", "1:1"];
++const ASPECT_RATIOS = ["9:16", "16:9", "3:4", "4:3", "1:1", "21:9"];
+ const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
+ const bundledServer = join(pluginRoot, "app", "server.mjs");

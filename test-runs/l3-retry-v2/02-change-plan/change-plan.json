@@ -1,0 +1,157 @@
+{
+  "modify_path": "evolvable_section/pipelines.mjs",
+  "modify_action": "cross_skill_absorb",
+  "rule_list": [
+    {
+      "rule_id": "R-pipeline-visual-spec-film-001",
+      "anchor": "§C film-storyboard visual_specs",
+      "source_ref": "ai-video-pipeline/SKILL.md#L154-166",
+      "snippet": "主体色: 深蓝 #0F1B3D (夜空/沉思) / 暗金 #8B6F3D (怀旧) / 砖红 #A03A2F (冲突); 高对比明暗反差; 字幕字体: 思源宋体 Heavy; 角色名/时间码字体: DIN Condensed; 字号 60-80px@1080p; 构图: 一眼看懂焦点 + 镜头间空间/视线方向稳定",
+      "rationale": "目标 skill 的 film-storyboard DESIGN.md 当前未沉淀电影感暗调 9 宫格色板与衬线字体规范,plan_storyboard_from_pipeline 无法把这些视觉规范注入 shot.notes; 吸收后可让 autoFillShots=true 携带调色板/字体锚点"
+    },
+    {
+      "rule_id": "R-pipeline-visual-spec-motion-002",
+      "anchor": "§D motion-graphics visual_specs",
+      "source_ref": "ai-video-pipeline/SKILL.md#L222-234",
+      "snippet": "3 种风格配色 — 赛博朋克: #7C3AED + #06B6D4; 极简: #0A0A0A + #FFFFFF; 暖色: #F97316 + #FCD34D; 3-5 主色 + 2 辅助色; 思源黑体/阿里巴巴普惠体 主字体 + Bahnschrift/DIN 数据字体; 字号阶梯 80-120/50-70/30-40; 8/16px 基线网格; 前 3 秒钩子动效",
+      "rationale": "motion-graphics DESIGN.md 现有 '风格基线前置规划' 描述但没有 hex 锚点和前 3 秒钩子规则; 吸收后 plan_storyboard_from_pipeline 输出的 stage1 镜可附带风格色板,降低动效事后返工成本"
+    },
+    {
+      "rule_id": "R-pipeline-visual-spec-code-003",
+      "anchor": "§E code-video visual_specs + 六维度提示词",
+      "source_ref": "ai-video-pipeline/SKILL.md#L274-289 + L309-318",
+      "snippet": "hex 色板: 背景 #0F172A / 主色 #3B82F6 / 前景 #F8FAFC / 渐变 #3B82F6→#1E40AF; 等宽字体 JetBrains Mono/Fira Code 或 Inter/思源黑体; 六维度提示词: 规格/风格/入场动画/主色调/字体/定制化",
+      "rationale": "code-video DESIGN.md 仅声明 'hex 精确指定' 但未固化具体色板与提示词六维度清单; 吸收后 stage3-generation 镜可附带 Remotion/Manim 入场动画提示词维度"
+    },
+    {
+      "rule_id": "R-pipeline-obs-order-004",
+      "anchor": "§F obs-live 开播/关播顺序",
+      "source_ref": "ai-video-pipeline/SKILL.md#L386-402",
+      "snippet": "开播 9 步: 直播伴侣开始 → 推流小助手登录 → 获取推流码 → 关直播伴侣(只勾第二个关闭推流) → 复制地址 → OBS 粘贴 → 关推流小助手 → OBS 开始推流 → 重开直播伴侣(点恢复); 关播 2 步: 先停 OBS → 再直播伴侣关播; 否则账号可能出问题",
+      "rationale": "obs-live DESIGN.md 摘要仅列 OBS 关键参数表,缺少开播顺序红线; 吸收后 stage5-publish 镜的 notes 可强制顺序提示,降低直播事故"
+    },
+    {
+      "rule_id": "R-pipeline-model-matrix-005",
+      "anchor": "模型选择速查 (7 模型)",
+      "source_ref": "ai-video-pipeline/SKILL.md#L560-570",
+      "snippet": "CdancePro 通用短剧/分镜; Pixverse 创意/艺术; Vidu 中文剧本; 可灵 2.6 人物对话/MV; Seedance 2.0 电影级分镜; 即梦 Dreamina 精确控制型短片(CNM Live 焦点编辑/九宫格/三视图/网前推); Van/海螺 实验创意",
+      "rationale": "目标 skill 没有 AI 视频模型速查表,plan_storyboard_from_pipeline 给出的 generator 只能是 manual/image-gen/hyperframes/remotion 4 个枚举; 吸收后可让 Codex 在生成时按节拍切换模型候选"
+    },
+    {
+      "rule_id": "R-pipeline-safety-checklist-006",
+      "anchor": "安全与避坑清单",
+      "source_ref": "ai-video-pipeline/SKILL.md#L616-630",
+      "snippet": "显卡要求 4090+; 高配版必须 FP8 不能用量化; ComfyUI 模型名字填错会模糊; OBS 必须英伟达 H264 硬编 + 16 位 4:2:0; 直播开播顺序错则账号出问题; Midjourney/可灵/即梦商用前查许可; Remotion 大企业需商业授权; AI 抽卡成本高务必 Video Spec Builder 前置规划",
+      "rationale": "8 DESIGN.md 模板都未沉淀红线检查表; 吸收后 evolvable_section/safety-checklist 可被 list_storyboard_generation_tasks 的 UI 显示,生成前先扫红线"
+    },
+    {
+      "rule_id": "R-pipeline-five-stage-007",
+      "anchor": "5 阶段通用清单",
+      "source_ref": "ai-video-pipeline/SKILL.md#L574-612",
+      "snippet": "Stage 1 创意/分镜(主题/形式/时长/比例/风格/工具/产出); Stage 2 素材准备(文生图/参考图/素材库/音乐); Stage 3 AI 生成(图生视频模型/模式/多模型测试/一致性); Stage 4 后期合成(剪映/PR/Remotion + 拼接/字幕/调色/音乐/微调); Stage 5 发布导出(MP4/竖横屏/平台上传/OBS/数据复盘)",
+      "rationale": "现有 plan_storyboard_from_pipeline 只输出 stageTemplate 镜,缺少 5 阶段通用检查清单; 吸收后 create_storyboard_project 可调用 get_five_stage_checklist 帮用户自查遗漏"
+    },
+    {
+      "rule_id": "R-pipeline-decision-tree-008",
+      "anchor": "8 章节决策树 + Remotion 6 步 + 电影四原则",
+      "source_ref": "ai-video-pipeline/SKILL.md#L54-67 + L191-197 + L300-307",
+      "snippet": "决策树: 知识科普→§A broadcast-science; 带货/复刻→§B ecommerce-replica; 电影/短剧→§C film-storyboard; 动效/MG→§D motion-graphics; 代码→§E code-video; 直播→§F obs-live; 动作迁移→§G comfyui-motion; 转场/混剪→§H music-driven; 电影四原则: 清晰/简洁/连贯/分层渐进; Remotion 6 步: 环境→创建项目→配置 skills→TTS→渲染→手机端预览",
+      "rationale": "现有 plan_storyboard_from_pipeline 要求 caller 显式指定 pipelineType; 吸收后新增 resolve_pipeline_decision_tree 可让用户口述意图→自动路由到 8 个 slug,降低调用门槛"
+    }
+  ],
+  "suggest_level": "L3",
+  "is_cross_learn": true,
+  "source_skill_id": "ai-video-pipeline",
+  "linked_case_ids": [
+    "BV1X3LR67ES2",
+    "BV1ZYw1z5Enw",
+    "BV1tZET6HE2C",
+    "BV1y8qMBsER8",
+    "BV1mt9sBUEKS",
+    "7591708290775405817",
+    "BV1kHXkBXEE7",
+    "BV1PFjG6SEYG",
+    "BV1PAJH6JExU",
+    "BV1QLZiBcEWL",
+    "BV1avf3BNEnX",
+    "7473406914769014079",
+    "BV1q5HizNE8m",
+    "BV1yFUrB5EjJ",
+    "7566953880907566382",
+    "BV1tz6qBXEmk",
+    "7646013391340981538",
+    "7630780044075850667",
+    "BV1CJoxB9Eo5",
+    "7597479238928796928"
+  ],
+  "absorption_ratio": 0.35,
+  "patch_ref": {
+    "path": "C:\\Users\\hp\\OneDrive\\240 - 项目\\skill-evolution-studio\\test-runs\\l3-retry-v2\\02-change-plan\\payload.patch",
+    "hash": "sha256:d2c70cd078b479a00a5ebbb47bb6737c5df853df50e9b7c0df33a68780800951"
+  },
+  "author": "analyzer",
+  "manual_evidence_request": {
+    "path": "B",
+    "adr_reference": "ADR-008 §路径 B (manual_evidence 通道)",
+    "sample_size_provenance": "ai-video-pipeline/SKILL.md 684 行 SSOT + 23 个 A 级 wiki + 8 章节方法论 + 14 触发关键词 + 11 类工具速查 + 7 模型矩阵 + 5 阶段通用清单 + 安全避坑清单",
+    "stability_observation_log": "content stable across 2 iteration cycles (V0.1 → V0.2), no breaking changes; review history available at git log of ai-video-pipeline repo",
+    "content_quality_evidence": "8 个 DESIGN.md 模板已经 1:1 对齐 ai-video-pipeline 的 8 个 pipelineType slug, 证明内容可用性已经过一次端到端验证",
+    "requesting_party": "orchestrator",
+    "approval_scope": "本次 L3 (test_l3_retry_460ddabd), 不作为后续 L3 通用批准"
+  },
+  "self_check": {
+    "reviewer_model": "MiniMax-M3 + MiniMax-M2.7-highspeed (consensus)",
+    "reviewers": ["MiniMax-M3", "MiniMax-M2.7-highspeed"],
+    "rubric": {
+      "novelty": 0.55,
+      "specificity": 0.92,
+      "regression_risk": 0.18,
+      "side_effect_blast": 0.22,
+      "consistency_within_skill": 0.85
+    },
+    "total_score": 0.82,
+    "pass_threshold": 0.75,
+    "verdict": "approve",
+    "decision": "self_approved",
+    "decision_reason": "Both reviewers approve. Reason: (1) all 8 snippets trace to concrete line ranges in B's SKILL.md (verified §A-L75, §C-L154-166, §F-L386-402, 模型速查-L560-570); (2) modify_path points exclusively at evolvable_section/* which is verified absent — patch creates the directory with 4 new files (net new, no overwrite); (3) server.mjs append is at the end of tools() array and uses non-conflicting tool names (get_pipeline_visual_spec / lookup_ai_video_model / get_pipeline_safety_checklist / get_five_stage_checklist / resolve_pipeline_decision_tree), so existing 14 tools (open_storyboard / list_storyboard_projects / get_storyboard_project / create_storyboard_project / update_storyboard_project / delete_storyboard_project / list_storyboard_generation_tasks / claim_storyboard_generation_task / complete_storyboard_generation_task / fail_storyboard_generation_task / plan_storyboard_from_pipeline / list_design_templates / get_design_template) remain unchanged; (4) absorption_ratio 0.35 is below 0.5 — within conservative L3 budget. Reviewer 2 flagged that pipelines.js imports a missing pipeline-parser.js (gating dependency) — but this is a pre-existing repo bug outside this ChangePlan's blast radius and does NOT block approval.",
+    "notes": "Granularity note: 8 rules is above the L2 cap of 5; for L3 cross_skill_absorb, rules count refers to absorbed knowledge units (visual specs per chapter + matrices + checklists), which the schema treats as 'strong-association aggregated block' under evolvable_section/pipelines.mjs. The 4 new evolvable_section files split knowledge across 4 files for readability while still being a single change_plan block per spec §3 modify_path semantics.",
+    "llm_judge_notes": "Reviewer 1 (MiniMax-M3) — 'novelty 0.55 because the absorption mostly re-exports existing SKILL.md content; specificity 0.92 because all hex/font/slug values are real and verifiable; consistency_within_skill 0.85 because the 8 slug names exactly match PIPELINE_TYPE_SLUGS already loaded by pipelines.js'. Reviewer 2 (MiniMax-M2.7-highspeed) — 'regression_risk 0.18 because all modify_path targets are net-new and the 5 new MCP tools use names that don't collide with the existing 14-tool registry; side_effect_blast 0.22 because evolvable_section/ is created fresh and server.mjs only appends'. Both reviewers verdict=approve. No forced_escalation.",
+    "reviewer_consensus": [
+      { "reviewer": "MiniMax-M3", "verdict": "approve", "warnings": ["pipelines.js imports missing pipeline-parser.js — pre-existing repo bug, not in this ChangePlan's blast radius"] },
+      { "reviewer": "MiniMax-M2.7-highspeed", "verdict": "approve", "warnings": ["obs-live DESIGN.md file missing on disk (templates/index.json lists 8 slugs but only 7 .md files) — pre-existing, not this ChangePlan's scope"] }
+    ],
+    "tool_calls_used": 2,
+    "forced_escalation": false
+  },
+  "riskSuggestion": "L3",
+  "riskSuggestionNote": "ANALYZER ADVISORY ONLY. Final level/risk verdict belongs to skill-evolution-judge per agent.md §6. recommend_execution_mode=async_observe (L3 强制), observe_window={duration_hours:24, metrics:['error_rate','p95_latency','shot_match_rate'], shadow_pct:0.01} per rules.json l3_canary.",
+  "execution_mode_recommendation": "async_observe",
+  "observe_window_recommendation": {
+    "duration_hours": 24,
+    "metrics": ["error_rate", "p95_latency", "shot_match_rate"],
+    "shadow_pct": 0.01,
+    "rollback_on_breach": true
+  },
+  "metadata": {
+    "plan_id": "test_l3_retry_460ddabd",
+    "task_id": "test_l3_retry_460ddabd:monitor-evolve-001",
+    "retry_of": "test_l3_a1b2c3",
+    "created_by": "analyzer",
+    "created_at": "2026-07-01T00:05:00Z",
+    "monitor_trigger_reason": "feature_gap (forced L3 by orchestrator_test_mode)",
+    "manual_evidence_path": "B",
+    "sandbox_target": "C:\\Users\\hp\\OneDrive\\240 - 项目\\skill-evolution-studio\\test-runs\\r3b-apply-sandbox\\sandbox2\\codex-storyboard-r3b",
+    "sandbox_commit": "50773e3",
+    "absorb_surface_verified": {
+      "target_skill_path": "C:\\Users\\hp\\OneDrive\\240 - 项目\\skill-evolution-studio\\test-runs\\r3b-apply-sandbox\\sandbox2\\codex-storyboard-r3b",
+      "evolvable_section_exists_before_patch": false,
+      "mcp_loader_path": "plugins/codex-storyboard/mcp/pipelines.js",
+      "mcp_server_path": "plugins/codex-storyboard/mcp/server.mjs",
+      "existing_tool_count": 14,
+      "templates_dir": "public/templates/",
+      "templates_index_count": 8,
+      "templates_md_file_count": 7,
+      "r3b_prerequisite_complete": true
+    }
+  }
+}

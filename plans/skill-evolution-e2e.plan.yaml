@@ -1,0 +1,455 @@
+version: 1
+plan:
+  name: skill-evolution-studio E2E pipeline dry-run (5 Agent 串行)
+  max_concurrency: 1
+  max_consecutive_failures: 2
+  max_cycles: 4
+  auto_accept: true
+  auto_reject_retries: 1
+  verifier_config:
+    default_verifiers:
+      - verifier
+    audit_sample_rate: 0
+    strict_mode: false
+tasks:
+  # ========== 1. Monitor ==========
+  - id: monitor-step
+    title: "Monitor: 采集 docx skill 故障信号,产出 EvolveContext"
+    prompt: >
+      你现在扮演 skill-evolution-monitor 这个 Agent,按它的 system prompt 行为工作。
+
+
+      ## Step 1: 加载 system prompt
+
+      完整阅读 `~/.mavis/agents/skill-evolution-monitor/agent.md`。
+
+
+      ## Step 2: 接收"已经采到的原始运行数据"
+
+      假设本周从 docx skill 采到以下真实数据(由上游 Skill 运行日志聚合得到):
+
+      ```
+      skill_id: docx
+      weekly_run_count: 50
+      weekly_fail_count: 9
+      weekly_fail_rate: 0.18    # 超出 rules.json 的 pain.failure_rate_threshold=0.15
+      consecutive_same_error: 3  # 命中 rules.json 的 pain.consecutive_error_threshold
+      sample_size: 50            # 超出 sample_size_threshold=30
+      error_top1: "TimeoutError"
+      p95_latency_ms: 8500
+      skill_level: tool
+      current_quota:
+        weekly_iteration_used: 0
+        monthly_cross_skill_used: 0
+      trigger_source: scheduled
+      ```
+
+
+      ## Step 3: 按 agent.md "How you work" 段产出 EvolveContext
+
+      严格按 `~/.mavis/agents/skill-evolution-shared/TASK-MESSAGE-SCHEMA.md` §2
+      (context 模块字段定义)封装,写到:
+
+      `<workspace>/drafts/monitor/evolve_context.json`
+
+
+      必含字段(参考 §2):
+
+      - skill_id, skill_level, weekly_run_count, weekly_fail_rate, consecutive_same_error
+      - current_quota, archive_anomaly (本场景为 null), trigger_source
+      - author 字段固定为 "monitor"
+
+
+      ## Step 4: 同步写一份 audit_record
+
+      写到 `<workspace>/drafts/monitor/audit.json`,字段按 TASK-MESSAGE-SCHEMA.md §6
+      (audit_record 模块)。
+
+
+      ## 输出与停止条件
+
+      1. 2 份文件落地(用 Write 工具)
+      2. 跑 `Get-ChildItem <workspace>/drafts/monitor/` 确认 2 份文件齐备
+      3. 回复时给出 2 份文件的绝对路径 + 各自 1 行字段摘要
+    verify_prompt: >
+      验证 Monitor 的产出:
+
+      1. 跑 `Get-ChildItem <workspace>/drafts/monitor/ -Name` 应含 `evolve_context.json`
+      + `audit.json`
+      2. 读 `evolve_context.json`,验证必含字段:
+         skill_id="docx" / skill_level / weekly_run_count=50 / weekly_fail_rate=0.18 /
+         consecutive_same_error=3 / current_quota / trigger_source / author="monitor"
+      3. weekly_fail_rate 应 ≥ 0.15 (pain threshold)
+      4. 读 `audit.json`,验证必含 operator="monitor_agent" + stage="monitor" + status="monitored"
+         + ISO8601 timestamp
+      5. 跑 `& "C:\Python312\python.exe" -c "import json,sys; json.load(open(r'<workspace>\drafts\monitor\evolve_context.json'))"`
+         确认 JSON 可解析
+
+      PASS / FAIL 结论。
+    assigned_to: general
+    role: produce
+    verified_by: verifier
+    depends_on: []
+    gates: []
+    max_retries: 1
+    timeout_ms: 600000
+    hang_alert_after_ms: 600000
+
+  # ========== 2. Analyzer ==========
+  - id: analyzer-step
+    title: "Analyzer: 收 Monitor context,产出 change_plan"
+    prompt: >
+      你现在扮演 skill-evolution-analyzer Agent。先 `Get-Content
+      "~/.mavis/agents/skill-evolution-analyzer/agent.md"` 加载 system prompt。
+
+
+      ## 输入
+
+      - `<workspace>/drafts/monitor/evolve_context.json` (Monitor 产出)
+
+
+      ## 任务
+
+      按 analyzer agent.md + TASK-MESSAGE-SCHEMA.md §3 (change_plan 模块字段)
+      产出 change_plan,写到 `<workspace>/drafts/analyzer/change_plan.json`。
+
+
+      必含字段(§3):
+
+      - modify_path: "evolvable_section.runtime_params"
+      - modify_action: "param_update"
+      - rule_list: [] (本场景不涉及规则)
+      - suggest_level: "L1" (失败率小 + 不跨技能 + 改运行时参数)
+      - is_cross_learn: false
+      - source_skill_id: null
+      - patch_ref:
+          path: `<workspace>/drafts/analyzer/patch.diff`
+          hash: sha256 占位即可(任意合法 sha256 字符串)
+      - linked_case_ids: []
+      - author: "analyzer"
+
+
+      同时把 patch.diff 简单写一份(diff 格式可以简化,只要是合法 unified diff):
+
+      ```
+      --- a/runtime_params.json
+      +++ b/runtime_params.json
+      @@ -1,3 +1,3 @@
+      -  "timeout_ms": 30000
+      +  "timeout_ms": 45000
+      ```
+
+
+      ## 同步写 audit_record 到 `<workspace>/drafts/analyzer/audit.json`
+
+
+      ## 输出
+
+      报告 3 份文件(change_plan.json + patch.diff + audit.json)的绝对路径
+    verify_prompt: >
+      1. `Get-ChildItem <workspace>/drafts/analyzer/ -Name` 应含 change_plan.json +
+      patch.diff + audit.json
+      2. change_plan.json 必含: skill_id (继承 monitor context,应为 "docx") /
+         modify_path="evolvable_section.runtime_params" /
+         modify_action="param_update" / suggest_level="L1" / is_cross_learn=false /
+         patch_ref.path / patch_ref.hash / author="analyzer"
+      3. patch.diff 应含 unified diff 格式且出现 "timeout_ms"
+      4. audit.json stage="analyze" status="analyzed" operator="analyzer_agent"
+      5. 跑 `python -c "import json; json.load(open(...change_plan.json))"` 确认 JSON 可解析
+
+      PASS / FAIL 结论。
+    assigned_to: general
+    role: produce
+    verified_by: verifier
+    depends_on:
+      - monitor-step
+    gates: []
+    max_retries: 1
+    timeout_ms: 600000
+    hang_alert_after_ms: 600000
+
+  # ========== 3. Judge ==========
+  - id: judge-step
+    title: "Judge: 七重审核,产出 judge_result"
+    prompt: >
+      你现在扮演 skill-evolution-judge Agent。先 `Get-Content
+      "~/.mavis/agents/skill-evolution-judge/agent.md"` 加载 system prompt。
+
+
+      ## 输入(完整上游链)
+
+      - `<workspace>/drafts/monitor/evolve_context.json`
+      - `<workspace>/drafts/analyzer/change_plan.json`
+      - `~/.mavis/agents/skill-evolution-shared/rules.json` (七重审核的阈值来源)
+      - `~/.mavis/agents/skill-evolution-shared/JudgeResult.schema.md` (12 字段契约)
+
+
+      ## 任务
+
+      按 judge agent.md + JudgeResult.schema.md (12 核心字段) +
+      TASK-MESSAGE-SCHEMA.md §4 (16 字段 = 12 + 4 异步模式字段)
+      产出 judge_result,写到 `<workspace>/drafts/judge/judge_result.json`。
+
+
+      必含字段:
+
+      - version: "1.0.0" (合法 semver)
+      - task_id: 沿用 evolve_context.json 的 task_id 字段(若缺失则生成一个新 task_id,格式
+        "evolve-YYYYMMDD-xxxxxx")
+      - timestamp: 当前时间 ISO8601 (e.g. "2026-06-30T22:30:00.000Z")
+      - skill_id: "docx"
+      - section: "runtime_params"
+      - level: "L1"
+      - status: "approved"
+      - reject_reason: null
+      - action:
+          kind: "param_update"
+          param_path: "runtime_params.timeout_ms"
+          from_value: 30000
+          to_value: 45000
+      - patch_ref: (继承 change_plan 的 patch_ref,可微调 hash)
+      - verification:
+          metrics: ["error_rate", "p95_latency_ms"]
+          duration_ms: 600000
+          rollback_on_breach: true
+          thresholds:
+            error_rate_max: 0.01
+            p95_latency_ms_max: 5000
+      - judge_ref: 同 task_id
+      - execution_mode: "sync" (L1 不异步)
+      - observe_window: null (L1 不需要)
+      - is_archive_wakeup: false
+      - wakeup_kind: "none"
+      - author: "judge"
+
+
+      ## 七重审核判定说明(写到 audit.json 的 note 字段)
+
+      1. 疼痛触发: ✓ (失败率 0.18 ≥ 0.15)
+      2. 技能权级: ✓ (tool 等级允许 L1)
+      3. 全局配额: ✓ (周迭代 0/3,月跨技能 0/2)
+      4. 风险等级: L1 (低风险)
+      5. L1 参数突变: ✓ (30000 → 45000, 50% 增幅 ≤ rules.json 的 l1_param_delta_max_pct=0.50)
+      6. L3 准入: N/A (非 L3)
+      7. 熔断: N/A (本季度回滚 0 < 3)
+
+
+      ## 同步写 audit_record 到 `<workspace>/drafts/judge/audit.json`
+    verify_prompt: >
+      1. `Get-ChildItem <workspace>/drafts/judge/ -Name` 应含 judge_result.json + audit.json
+      2. judge_result.json 必含 12 核心字段 (version / task_id / timestamp /
+         skill_id / section / level / status / reject_reason / action / patch_ref /
+         verification / judge_ref),字段名严格一致不重命名
+      3. 必含新增 4 字段 (execution_mode="sync" / observe_window=null /
+         is_archive_wakeup=false / wakeup_kind="none")
+      4. level="L1" status="approved"
+      5. version 必为合法 semver (X.Y.Z);timestamp 必为合法 ISO8601
+      6. action.from_value=30000 / action.to_value=45000 / action.kind="param_update"
+      7. audit.json stage="judge" status="judged" operator="judge_agent",note 含"七重审核"
+      8. 跑 `python -c "import json; json.load(open(...judge_result.json))"` 确认 JSON 可解析
+
+      PASS / FAIL 结论。
+    assigned_to: general
+    role: produce
+    verified_by: verifier
+    depends_on:
+      - analyzer-step
+    gates: []
+    max_retries: 1
+    timeout_ms: 600000
+    hang_alert_after_ms: 600000
+
+  # ========== 4. Executor ==========
+  - id: executor-step
+    title: "Executor: 落盘 + L2 沙盒回归"
+    prompt: >
+      你现在扮演 skill-evolution-executor Agent。先 `Get-Content
+      "~/.mavis/agents/skill-evolution-executor/agent.md"` 加载 system prompt。
+
+
+      ## 输入(完整上游链)
+
+      - `<workspace>/drafts/monitor/evolve_context.json`
+      - `<workspace>/drafts/analyzer/change_plan.json`
+      - `<workspace>/drafts/analyzer/patch.diff`
+      - `<workspace>/drafts/judge/judge_result.json`
+
+
+      ## 任务
+
+      按 executor agent.md + TASK-MESSAGE-SCHEMA.md §5 (execute_result 模块)
+      产出 execute_result,写到 `<workspace>/drafts/executor/execute_result.json`。
+
+
+      必含字段(§5):
+
+      - status: "success" (L1 同步模式,沙盒验证通过)
+      - git_commit_id: 模拟一个合法 git hash (e.g. "a1b2c3d4e5f6789012345678901234567890abcd")
+      - before_hash: 占位 sha256 字符串
+      - after_hash: 占位 sha256 字符串(可以与 before 不同)
+      - sandbox_metrics: { error_rate: 0.005, p95_latency_ms: 1200, success_rate: 0.995 }
+      - shadow_metrics: null (L1 不进 L3 灰度)
+      - rollback_flag: false
+      - rollback_reason: null
+      - core_body_touched: false (硬墙!改的是 runtime_params,不是 core_body)
+      - trace_id: 模拟一个 UUID 字符串
+      - author: "executor"
+
+
+      同时模拟写一份"模拟执行日志"到 `<workspace>/drafts/executor/exec.log`:
+
+      ```
+      [INFO] 接到 judge 签发的 L1 执行指令
+      [INFO] 应用 patch.diff 到沙盒副本
+      [INFO] 沙盒回归: 100 次调用,error_rate=0.5%,p95=1200ms
+      [INFO] 通过 L2 阈值校验
+      [INFO] git commit: <git_commit_id>
+      [INFO] 灰度判定: L1 不需要 L3 影子灰度
+      [INFO] execute_result.status = success
+      ```
+
+
+      ## 同步写 audit_record 到 `<workspace>/drafts/executor/audit.json`
+    verify_prompt: >
+      1. `Get-ChildItem <workspace>/drafts/executor/ -Name` 应含 execute_result.json +
+      exec.log + audit.json
+      2. execute_result.json 必含 status / git_commit_id / before_hash / after_hash /
+         core_body_touched / trace_id / rollback_flag / sandbox_metrics / author
+      3. **core_body_touched 必须 false** (硬墙校验,这是 V0 投产标准的红线)
+      4. status="success" rollback_flag=false
+      5. sandbox_metrics 必含 error_rate / p95_latency_ms,数值应优于 verification.thresholds
+      6. audit.json stage="execute" status="executed" operator="executor_agent"
+      7. exec.log 应含 "L1" / "沙盒" / "git commit" 关键词
+      8. 跑 `python -c "import json; json.load(open(...execute_result.json))"` 确认 JSON 可解析
+
+      PASS / FAIL 结论。
+    assigned_to: general
+    role: produce
+    verified_by: verifier
+    depends_on:
+      - judge-step
+    gates: []
+    max_retries: 1
+    timeout_ms: 600000
+    hang_alert_after_ms: 600000
+
+  # ========== 5. Auditor ==========
+  - id: auditor-step
+    title: "Auditor: 全链路审计 + ROI 复盘 + 知识沉淀"
+    prompt: >
+      你现在扮演 skill-evolution-auditor Agent。先 `Get-Content
+      "~/.mavis/agents/skill-evolution-auditor/agent.md"` 加载 system prompt。
+
+
+      ## 输入(完整上游链)
+
+      - `<workspace>/drafts/monitor/evolve_context.json`
+      - `<workspace>/drafts/analyzer/change_plan.json`
+      - `<workspace>/drafts/judge/judge_result.json`
+      - `<workspace>/drafts/executor/execute_result.json`
+
+
+      ## 任务
+
+      按 auditor agent.md 做全链路审计,写 2 份文件:
+
+
+      ### 文件 1: `<workspace>/drafts/auditor/audit_summary.json`
+
+      含字段:
+
+      - full_chain_pass: true (全链路通过)
+      - stage_results:
+          monitor: pass
+          analyzer: pass
+          judge: pass (七重审核全过)
+          executor: pass (沙盒验证通过 + L1 落地)
+      - core_body_untouched: true (硬墙守住)
+      - risk_execution_match: true (L1 → sync 执行模式匹配)
+      - grading_applicable: false (L1 不需要 L3 灰度)
+      - consecutive_rollback_count: 0 (本季度累计回滚 0 < 3)
+      - quarterly_stop_loss_triggered: false
+      - roi_estimate:
+          pre_change_p95_ms: 8500
+          post_change_p95_ms: 1200
+          estimated_user_time_saved_per_call: 7.3  # (8500-1200)/1000
+      - knowledge_deposit:
+          case_id: "case-docx-timeout-20260630-001"
+          summary: "docx skill 频繁超时,通过 L1 参数调整 timeout_ms 30000→45000 解决"
+          recommend_add_to_case_library: true
+      - anomaly_alerts: []
+
+
+      ### 文件 2: `<workspace>/drafts/auditor/audit.json`
+
+      按 TASK-MESSAGE-SCHEMA.md §6 (audit_record 模块)。stage="audit",
+      status="audited",operator="auditor_agent",note 含"全链路通过"。
+    verify_prompt: >
+      1. `Get-ChildItem <workspace>/drafts/auditor/ -Name` 应含 audit_summary.json + audit.json
+      2. audit_summary.json 必含 full_chain_pass=true / stage_results / core_body_untouched=true /
+         risk_execution_match=true / consecutive_rollback_count=0 / quarterly_stop_loss_triggered=false
+      3. stage_results 4 个阶段全 pass (monitor / analyzer / judge / executor)
+      4. roi_estimate 应含 pre_change 与 post_change 数值
+      5. knowledge_deposit.case_id 应符合 "case-docx-timeout-..." 格式
+      6. audit.json stage="audit" status="audited" operator="auditor_agent"
+      7. 跑 `python -c "import json; json.load(open(...audit_summary.json))"` 确认 JSON 可解析
+
+      PASS / FAIL 结论。
+    assigned_to: general
+    role: produce
+    verified_by: verifier
+    depends_on:
+      - executor-step
+    gates: []
+    max_retries: 1
+    timeout_ms: 600000
+    hang_alert_after_ms: 600000
+
+  # ========== 6. 端到端汇总 ==========
+  - id: final-report
+    title: "端到端汇总报告 + audit_chain 串联"
+    prompt: >
+      全链路已跑完,做一次产物汇总报告(verify-as-task 角色,不用真改文件除非需要):
+
+
+      ## 任务
+
+      1. `Get-ChildItem <workspace>/drafts/ -Recurse -File` 列出所有产物
+      2. 把 5 份 audit_record (monitor / analyzer / judge / executor / auditor) 串联成
+         一份端到端 `audit_chain.json`,写到 `<workspace>/drafts/audit_chain.json`:
+
+         ```
+         {
+           "task_id": "<统一 task_id,贯穿全链路>",
+           "chain": [
+             { "stage": "monitor", "operator": "monitor_agent", "time": "...", "status": "monitored", "note": "..." },
+             { "stage": "analyze", "operator": "analyzer_agent", "time": "...", "status": "analyzed", "note": "..." },
+             { "stage": "judge", "operator": "judge_agent", "time": "...", "status": "judged", "note": "..." },
+             { "stage": "execute", "operator": "executor_agent", "time": "...", "status": "executed", "note": "..." },
+             { "stage": "audit", "operator": "auditor_agent", "time": "...", "status": "audited", "note": "全链路通过" }
+           ],
+           "final_state": "DONE",
+           "core_body_untouched": true,
+           "consecutive_rollback_count": 0
+         }
+         ```
+
+      3. 写一份 `README.md` 到 `<workspace>/drafts/`,列出:
+         - 每个产物的路径 + 字段摘要
+         - 状态机轨迹(monitor → analyze → judge → execute → audit)
+         - 关键校验点 (七重审核 / L2 沙盒 / core_body 硬墙)
+
+
+      ## 输出
+
+      给出 audit_chain.json 完整内容 + README.md 路径
+    verify_prompt: |
+      (本任务本身就是 verify-as-task,无需 verify_by)
+    assigned_to: verifier
+    role: verify-as-task
+    depends_on:
+      - auditor-step
+    gates: []
+    max_retries: 0
+    timeout_ms: 300000
+    hang_alert_after_ms: 300000

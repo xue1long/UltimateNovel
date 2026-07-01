@@ -1,0 +1,40 @@
+{
+  "task_id": "test_l1_a7f3e2:monitor-evolve-001",
+  "skill_id": "codex-storyboard",
+  "skill_level": "tool",
+  "context": {
+    "skill_level": "tool",
+    "weekly_run_count": 47,
+    "weekly_fail_rate": 0.06,
+    "consecutive_same_error": 0,
+    "current_quota": {
+      "weekly_used": 0,
+      "weekly_limit": 3,
+      "monthly_cross_used": 0,
+      "monthly_cross_limit": 2
+    },
+    "archive_anomaly": null,
+    "trigger_source": "manual",
+    "author": "monitor",
+    "pain_trigger_reason": "feature_request",
+    "pain_snapshot_note": "codex-storyboard 缺 21:9 电影超宽屏比例,用户反馈需补"
+  },
+  "requested": {
+    "requested_level": "L1",
+    "force_trigger": true,
+    "force_trigger_auth": "orchestrator_test_mode",
+    "force_trigger_flag": "orchestrator_force_l1"
+  },
+  "metadata": {
+    "plan_id": "test_l1_a7f3e2",
+    "task_id": "test_l1_a7f3e2:monitor-evolve-001",
+    "create_time": "2026-06-30T23:26:17.000Z",
+    "timestamp": "2026-06-30T23:26:17.000Z",
+    "monitor_notes_for_analyzer": [
+      "L1 烟雾测试: codex-storyboard 需要追加 21:9 电影超宽屏比例",
+      "L1 force_trigger 不豁免 ②③④⑤⑥⑦ 任何闸门 (参考 ADR-007)",
+      "pain snapshot 不变 (fail_rate 0.06 / consecutive 0), 触发源=manual, 理由=feature_request",
+      "Quota: weekly_used=0, monthly_cross_used=0; L1 不消耗月跨技能配额"
+    ]
+  }
+}

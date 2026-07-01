@@ -1,0 +1,34 @@
+{
+  "_doc": "Claude Code subagent 模式设置：权限白名单 + PreToolUse 钩子（core_body / rules.json / 任务文件硬拦截）",
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/**)",
+      "Read(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/shared/**)",
+      "Read(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/.claude/**)",
+      "Write(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/.workspaces/**)",
+      "Edit(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/.workspaces/**)",
+      "Bash(python scripts/*)",
+      "Bash(python .claude/state_machine.py*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"c:/Users/HP/OneDrive/240 - 项目/skill-evolution-studio\" && python scripts/pre_write_hook.py",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  },
+  "_notes": {
+    "core_body_intercept": "WORKFLOW.md §6.2 绝对禁区 + JudgeResult.schema §3 双重规定",
+    "rules_json_protect": "RULE-FILE-CONVENTION §1 铁律：唯一规则源，5 份 subagent 不得改",
+    "agents_md_protect": "subagent 定义不可运行时修改（防止 prompt 漂移）",
+    "task_file_protect": ".workspaces/.../tasks/evolve-*.json 必须走 scripts/task_update.py 增量合并，禁止直接 Write/Edit"
+  }
+}

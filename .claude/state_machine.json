@@ -1,0 +1,62 @@
+{
+  "_doc": "11 状态合法转换表（与 shared/MESSAGE-BUS.md §3.2 + shared/message_bus.py:33-44 100% 对齐）",
+  "_schema_version": "1.0.0",
+  "version": "1.0.0",
+  "canonical_states": [
+    "pending",
+    "analyzing",
+    "planned",
+    "judging",
+    "executing",
+    "observing",
+    "pending_approve",
+    "finished",
+    "rejected",
+    "rollback",
+    "archived"
+  ],
+  "allowed_flow": {
+    "pending":         ["analyzing", "rejected"],
+    "analyzing":       ["planned", "rejected"],
+    "planned":         ["judging", "rejected"],
+    "judging":         ["executing", "pending_approve", "rejected"],
+    "executing":       ["observing", "finished", "rollback"],
+    "observing":       ["finished", "rollback"],
+    "pending_approve": ["executing", "rejected"],
+    "finished":        ["archived"],
+    "rejected":        ["archived"],
+    "rollback":        ["archived"],
+    "archived":        []
+  },
+  "running_states": [
+    "pending",
+    "analyzing",
+    "planned",
+    "judging",
+    "executing",
+    "observing"
+  ],
+  "executing_states": [
+    "executing",
+    "observing"
+  ],
+  "archiveable_states": [
+    "finished",
+    "rejected",
+    "rollback"
+  ],
+  "module_owner": {
+    "context":        "monitor_agent",
+    "change_plan":    "analyze_agent",
+    "judge_result":   "judge_agent",
+    "execute_result": "execute_agent"
+  },
+  "valid_operators": [
+    "monitor_agent",
+    "analyze_agent",
+    "judge_agent",
+    "execute_agent",
+    "audit_agent",
+    "human"
+  ]
+}

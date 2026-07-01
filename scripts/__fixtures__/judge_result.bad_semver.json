@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "task_id": "plan_d35d2680:9f1c-4711-aaaa-bbbb0001",
+  "timestamp": "2026-06-29T22:30:00.000Z",
+  "skill_id": "docx",
+  "section": "runtime_params",
+  "level": "L1",
+  "status": "approved",
+  "reject_reason": null,
+  "action": {
+    "kind": "param_update",
+    "param_path": "runtime_params.timeout_ms",
+    "from_value": 30000,
+    "to_value": 45000
+  },
+  "patch_ref": {
+    "path": "~/.mavis/plans/plan_d35d2680/workspace/drafts/analyzer/docx/t-9f1c.patch",
+    "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "verification": {
+    "metrics": ["error_rate", "p95_latency_ms"],
+    "duration_ms": 600000,
+    "rollback_on_breach": true,
+    "thresholds": { "error_rate_max": 0.01, "p95_latency_ms_max": 5000 }
+  },
+  "judge_ref": "plan_d35d2680:9f1c-4711-aaaa-bbbb0001"
+}
