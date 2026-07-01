@@ -1,0 +1,27 @@
+{
+  "version": "1.1.0-pre",
+  "task_id": "evolve-20260701-test",
+  "timestamp": "2026-07-01T16:00:00Z",
+  "skill_id": "test_skill",
+  "section": "runtime_params",
+  "level": "L1",
+  "action": {"kind": "param_update", "param_path": "x", "from_value": 1, "to_value": 2},
+  "patch_ref": {"path": "/tmp/x.patch", "hash": "sha256:abc"},
+  "verification": {"metric": "success_rate", "threshold": 0.95},
+  "judge_ref": "evolve-20260701-test",
+  "status": "approved",
+  "reject_reason": null,
+  "preflight_plan": {
+    "steps": [{"actor": "executor", "action": "modify_param", "estimated_cost": 0.5}],
+    "gates": [{"metric": "success_rate_30d", "threshold": 0.95}],
+    "rollback": {"vector": "executor:snapshot:rollback_to:evolve-20260630-prev"}
+  },
+  "evaluation_report": {
+    "acceptance_passed": true,
+    "factory_kind": "refine",
+    "checked_rules": ["baseline_hash_match"],
+    "metrics": {"exec_time_ms": 234, "error_rate": 0.02},
+    "judge_signoff": "approved",
+    "timestamp": "2026-07-01T16:00:00Z"
+  }
+}

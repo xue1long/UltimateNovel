@@ -28,8 +28,9 @@ VALID_FAILED_CHECK = {
     "archive_locked",
 }
 
-# semver: 与 check_rules_json.py / check_audit_record.py 保持一致（X.Y.Z）
-SEMVER_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+# semver: 与 check_rules_json.py / check_audit_record.py 保持一致（X.Y.Z[-pre]）
+# V1.1 起允许 pre-release tag, 例如 "1.1.0-pre" / "1.1.0-rc.1"
+SEMVER_PATTERN = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$")
 
 # ISO8601 粗匹配；精确解析交给 datetime.fromisoformat（与 check_audit_record.py 同源）
 ISO8601_PATTERN = re.compile(
@@ -148,6 +149,56 @@ def validate(jr: object) -> tuple[list[str], list[str]]:
         errors.append("timestamp 必填（string, ISO8601）")
     elif not _parse_iso(ts):
         errors.append(f"timestamp={ts!r} 不是合法 ISO8601")
+
+    # V1.1 M5 · preflight_plan optional 校验(独立校验块,不与 evaluation_report 耦合)
+    preflight = jr.get("preflight_plan")
+    if preflight is not None:
+        if not isinstance(preflight, dict):
+            errors.append("preflight_plan 必须是 object")
+        else:
+            steps = preflight.get("steps", [])
+            if not isinstance(steps, list):
+                errors.append("preflight_plan.steps 必须是 array")
+            elif len(steps) > 10:
+                errors.append(f"preflight_plan.steps 长度 {len(steps)} 超过上限 10")
+            else:
+                for i, step in enumerate(steps):
+                    if not isinstance(step, dict):
+                        errors.append(f"preflight_plan.steps[{i}] 必须是 object")
+                    elif not step.get("actor"):
+                        errors.append(f"preflight_plan.steps[{i}].actor 必填")
+            gates = preflight.get("gates", [])
+            if not isinstance(gates, list):
+                errors.append("preflight_plan.gates 必须是 array")
+            elif len(gates) > 5:
+                errors.append(f"preflight_plan.gates 长度 {len(gates)} 超过上限 5")
+            else:
+                for i, gate in enumerate(gates):
+                    if not isinstance(gate, dict):
+                        errors.append(f"preflight_plan.gates[{i}] 必须是 object")
+                    elif not gate.get("metric"):
+                        errors.append(f"preflight_plan.gates[{i}].metric 必填")
+            rollback = preflight.get("rollback", {})
+            if not isinstance(rollback, dict):
+                errors.append("preflight_plan.rollback 必须是 object")
+            else:
+                vector = rollback.get("vector", "")
+                if not vector:
+                    errors.append("preflight_plan.rollback.vector 必填")
+                elif len(vector) > 200:
+                    errors.append(f"preflight_plan.rollback.vector 长度 {len(vector)} 超过上限 200")
+
+    # V1.1 M5 · evaluation_report optional 校验(独立校验块,不与 preflight_plan 耦合)
+    eval_report = jr.get("evaluation_report")
+    if eval_report is not None:
+        if not isinstance(eval_report, dict):
+            errors.append("evaluation_report 必须是 object")
+        else:
+            if "acceptance_passed" not in eval_report:
+                errors.append("evaluation_report.acceptance_passed 必填")
+            elif not isinstance(eval_report["acceptance_passed"], bool):
+                errors.append("evaluation_report.acceptance_passed 必须是 bool")
+            # 其他字段宽松校验(可选)
 
     return errors, warnings
 
