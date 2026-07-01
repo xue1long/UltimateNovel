@@ -2,7 +2,7 @@
 
 > **状态**:V1.1 引入(随 factory-mounting 实施落地)
 > **生效日期**:2026-07-01
-> **配套 ADR**:ADR-009(挂载策略)+ ADR-010(6 模块复用)+ ADR-011(三级目录)+ ADR-012(知识库)+ ADR-013(evolution_log 双轨)+ ADR-014(pain_grade 分级)+ ADR-015(Planner 阶段)+ ADR-016(自动归档)
+> **配套 ADR**:ADR-009(挂载策略)+ ADR-010(6 模块复用)+ ADR-011(三级目录)+ ADR-012(知识库)
 > **本文件不入 `shared/` 契约层**:作为 Factory 子系统**内部约定**,所有 V1.1 subagent / checker / 部署脚本必须遵循
 
 ## §1 路径约定(详见 ADR-011)
@@ -22,15 +22,27 @@ from scripts.factory_paths import (
 )
 ```
 
-### §1.1 skill_repo/ 三级目录
+### §1.1 skill_repo/ 四级目录(V1.1 M5 起)
 
 | 目录 | 写入方 | 修改规则 |
 |---|---|---|
 | `raw/<skill_id>/<version>.md` + `<version>.sha256` | warehouse Agent(orchestrator 兼) | **只读**(baseline 不可改) |
 | `iterations/<skill_id>/<task_id>/<from>-<to>.md` + `patch.diff` + `metadata.json` | Refine Agent | append-only |
 | `fused/<merged_skill>/<task_id>/merged.md` + `manifest.md` + `metadata.json` | Fusion Agent | append-only |
+| `_deprecated/<skill_id>/<archive_date>_<seq>/` + `baseline.md` + `baseline.sha256` + `archive_metadata.json` | auto_archive_runner.py / archive_wakeup | append-only(per-skill 每日 seq 计数) |
 
 `pre_write_hook.py` 硬拦截写 `raw/*.md` 和 `raw/*.sha256`(ADR-011 §6)。
+
+### §1.1.1 auto_archive 双写流程(ADR-016)
+
+| 步骤 | 写入路径 | 内容 |
+|---|---|---|
+| 1 | `_deprecated/<id>/<date>_<seq>/baseline.md` | cp from raw/<id>/<version>.md |
+| 2 | `_deprecated/<id>/<date>_<seq>/baseline.sha256` | sha256(baseline.md) |
+| 3 | `_deprecated/<id>/<date>_<seq>/archive_metadata.json` | 10 字段(见 ADR-016) |
+| 4 | `knowledge/skill_registry/<id>.json` | mutate risk_level → archive |
+
+`<seq>` = per-skill 每日计数器,2 位零补,01 起跳。
 
 ### §1.2 workflow_config/ 单工作流目录
 
@@ -96,6 +108,22 @@ sandbox/<task_id>/
 ```
 
 详细背景与决策见 ADR-013;日常轮转与 legacy 迁移见 `docs/runbooks/evolution-log-rotation.md`;迁移脚本 `scripts/migrate_evolution_log_v11.py`(默认 `--dry-run`)。
+
+### §1.5.1 pain_grade 分类规则（ADR-014 · V1.1 M4 引入）
+
+Monitor 在统计完原始运行数据后，会按下面规则把疼痛事件分到 A / B / C 三级。命名用 `grade` 不用 `severity` —— `severity` 在 monitor.md「四不原则」中已被钉为禁词（『不判定风险等级』），属于纯计数分级而非风险裁决。
+
+| `pain_grade` | 写入路径 | 触发条件 | 字段来源 |
+|---|---|---|---|
+| **A** | `evolution_log/<date>.thought.jsonl` | 跨 Skill 系统性问题：同根因命中 ≥ `{rules.pain_grade.level_A_cross_skill_threshold}` 个 Skill，发生在最近 `{rules.pain_grade.level_A_lookback_days}` 天内 | `rules.json → pain_grade.*` |
+| **B** | `evolution_log/<date>.fault.jsonl` | 单 Skill 的规则 / 参数 / 边界缺陷（不满足 A 的跨 Skill 条件） | monitor 落库时自填 |
+| **C** | （不写日志） | 短暂网络抖动 / timeout 噪声：在 `{rules.pain_grade.level_C_transient_window_minutes}` 分钟内累计 ≤ `{rules.pain_grade.level_C_max_calls}` 次的瞬时错误 | `rules.json → pain_grade.*` |
+
+**关键约束**：
+
+- A / B 写入路径分流对应 ADR-013（evolution_log 双轨制）—— `*.thought.jsonl` 是"洞察流"，`*.fault.jsonl` 是"故障流"。
+- C 级**不落盘**（纯噪声，避免污染故障库），仅在 monitor 内部窗口统计。
+- 三个等级**不**与 `feedback_severity`（用户输入的 low/medium/high）冲突 —— `feedback_severity` 是用户主观严重度，`pain_grade` 是 monitor 客观计数分级，两者独立字段。
 
 ## §2 change_plan.factory_metadata JSON Schema
 
