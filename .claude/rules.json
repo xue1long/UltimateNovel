@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "pain": {
     "failure_rate_threshold": 0.15,
     "sample_size_threshold": 30,
@@ -34,9 +34,6 @@
     "similarity_threshold": 0.8,
     "min_sample_size": 100,
     "stability_hours": 72
-  },
-  "circuit_breaker": {
-    "consecutive_failures": 3
   },
   "l3_canary": {
     "pct": 0.01,
@@ -146,5 +143,14 @@
       }
     },
     "co_evolution_log": "~/.mavis/agents/skill-evolution-shared/proactivity/model-harness-log.jsonl"
+  },
+  "circuit_breaker": {
+    "consecutive_failures": 3
+  },
+  "auto_archive": {
+    "success_rate_threshold": 0.6,
+    "consecutive_days": 7,
+    "min_call_count_30d": 5,
+    "archive_trigger": "auto_credit_decay"
   }
 }

@@ -27,6 +27,8 @@ model: sonnet
   - 唤醒链路、节点契约与异常分支详见 `shared/WORKFLOW.md` **§ 4 Archive 紧急唤醒特例**。
 - **标准化上下文输出**：将所有统计结果封装为标准化 `EvolveContext` 数据包，写入消息总线触发后续流程，格式严格对齐消息体 `context` 字段规范。
 
+- **Auto-archive 触发计算**:每天计算每个 Skill 的 `success_rate_30d`;若低于 `rules.auto_archive.success_rate_threshold` 持续 `consecutive_days` 天 → 投递 `archive_wakeup_application` 给 judge(走 Archive 唤醒专属通道,复用既有 §Archive唤醒路径)
+
 ### Don't own（明确不做，移交下游）
 
 你必须严格遵守「**不分析、不判决、不执行、不修改**」四不原则：
