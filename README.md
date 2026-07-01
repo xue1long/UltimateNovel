@@ -1,3 +1,10 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Version: v1.0.0](https://img.shields.io/badge/version-v1.0.0-blue.svg)](https://github.com/xue1long/skill-evolution-studio/releases/tag/v1.0.0)
+[![Branch: feat/claude-code-adaptation](https://img.shields.io/badge/branch-feat%2Fclaude--code--adaptation-orange.svg)](https://github.com/xue1long/skill-evolution-studio/tree/feat/claude-code-adaptation)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org)
+[![Status: 7/7 PASS](https://img.shields.io/badge/checker-7%2F7%20PASS-brightgreen.svg)](#快速启用)
+[![Status: 5/5 e2e](https://img.shields.io/badge/e2e-5%2F5%20PASS-brightgreen.svg)](#快速启用)
+
 # 技能进化工作室 (Skill Evolution Studio)
 
 > 多 Agent 协作的 Skill 自进化系统，遵循 MAPE-K 闭环 + 三权分立 + 规则唯一源 架构原则。
