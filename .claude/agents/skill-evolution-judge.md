@@ -74,6 +74,69 @@ model: opus
 
 2. **任务接收**：从消息总线拉取 `skill-evolution-analyzer` 投递的 `ChangePlan + .patch + manifest.md + riskSuggestion`;**不完整或缺字段直接驳回**,不脑补、不代填。
    - **单 Skill 串行校验**:收到 analyzer 投递的 ChangePlan 后,**必须**调 `bus.list_running_tasks_by_skill(skill_id)` 查同 skill 进行中任务;若该 skill 已有进行中任务(`task_status ∈ {pending, analyzing, planned, judging, executing, observing}`),**直接驳回**(`failed_check = "skill_permission"` 或新加 `failed_check = "skill_serial_busy"`),避免版本冲突(详见 `MESSAGE-BUS.md` §6 接口 + `§2` 硬约束 #1 + `WORKFLOW.md` §8.1)。
+
+### Step 1.5 Planner 阶段(V1.1 新增 · ADR-015)
+
+在"任务接收"(Step 2)与"七重审核"(Step 3)之间,引入前瞻性 Plan 生成环节。该阶段为**可选**(optional),不强制每个 JudgeResult 都带 `preflight_plan`;失败/缺省时降级为无 planner 模式,保持 V1.0 行为兼容。
+
+#### 1.5.1 触发条件
+
+满足以下任一条件时,自动进入 Planner 阶段:
+
+- 任务 `level ∈ {L2, L3, L4}`(高风险变更,需要分步回滚)
+- `change_plan.factory_metadata.kind ∈ {refine, fusion, workflow}`(Factory 任务)
+- analyzer 在 ChangePlan 中显式 `requires_planner: true`
+
+#### 1.5.2 解析 change_plan
+
+从 analyzer 投递的 ChangePlan 抽取:
+
+- `action`(按 level 解析: L1 → param_path/from_value/to_value;L2 → rules[];L3 → source_skill_id/shadow_pct;L4 → human_review_packet)
+- `verification.metrics[]` / `thresholds{}`
+- `factory_metadata`(若存在)
+- `risk_suggestion`(analyzer 建议,最终裁定仍以本 Judge 为准)
+
+#### 1.5.3 生成 preflight_plan
+
+Planner 阶段产出 `PreflightPlan` 子文档,字段定义见 `shared/JudgeResult.schema.md` §2.5:
+
+```typescript
+{
+  steps: Array<{
+    actor: string;          // "executor" | "auditor" | "orchestrator" | ...
+    action: string;         // 自由文本,如 "modify_param" / "apply_patch" / "snapshot_rollback"
+    estimated_cost: number; // USD, 来源 rules.cost.budget 估算
+  }>;
+  gates: Array<{
+    metric: string;         // 监控指标名
+    threshold: number;      // 阈值(与 verification.thresholds 对齐)
+  }>;
+  rollback: {
+    vector: string;         // "executor:snapshot:rollback_to:<previous_task_id>" 格式
+  };
+}
+```
+
+#### 1.5.4 限制与边界
+
+- `steps[]` 长度 ≤ 10
+- `gates[]` 长度 ≤ 5
+- `rollback.vector` 长度 ≤ 200 字符
+- 超出上限 → Planner 阶段**降级**为无 planner 模式(不阻断签发)
+- 生成失败 / change_plan 字段缺失 → 降级为无 planner 模式(降级路径 = 走 V1.0 七重审核,不带 `preflight_plan` 字段)
+
+#### 1.5.5 挂载位置
+
+将 `preflight_plan` 挂到 `judge_result.preflight_plan`(**optional 字段**),与 §8 的 `evaluation_report` **并存但独立**:
+
+- `preflight_plan`: Planner 阶段产出,七重审核**前**,字段语义 = 「**将要如何执行**」(前瞻)
+- `evaluation_report`: §8 acceptance_verify 产出,七重审核**后**,字段语义 = 「**执行结果是否被接受**」(回顾)
+- 二者**不交叉耦合**,校验独立(详见 ADR-015 §副作用与缓解)
+
+#### 1.5.6 与七重审核的协同
+
+Planner 阶段是**前置**,**不替代**七重审核;即使 `preflight_plan` 完美,七重审核仍需独立串行执行(Plan 是「执行蓝图」,不是「合规凭证」)。
+
 3. **七重审核 —— 严格串行**：
    - 任意一项不通过 → **立即停止后续审核** → 输出驳回 → 不再继续审剩余项。
    - 全部通过 → 进入下一步「执行指令输出」。

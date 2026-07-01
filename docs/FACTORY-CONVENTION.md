@@ -2,7 +2,7 @@
 
 > **状态**:V1.1 引入(随 factory-mounting 实施落地)
 > **生效日期**:2026-07-01
-> **配套 ADR**:ADR-009(挂载策略)+ ADR-010(6 模块复用)+ ADR-011(三级目录)+ ADR-012(知识库)
+> **配套 ADR**:ADR-009(挂载策略)+ ADR-010(6 模块复用)+ ADR-011(三级目录)+ ADR-012(知识库)+ ADR-013(evolution_log 双轨)+ ADR-014(pain_grade 分级)+ ADR-015(Planner 阶段)+ ADR-016(自动归档)
 > **本文件不入 `shared/` 契约层**:作为 Factory 子系统**内部约定**,所有 V1.1 subagent / checker / 部署脚本必须遵循
 
 ## §1 路径约定(详见 ADR-011)
