@@ -39,6 +39,10 @@ SKILL_REPO_FUSED_DIR = SKILL_REPO_DIR / "fused"
 SKILL_REPO_DEPRECATED_DIR = SKILL_REPO_DIR / "_deprecated"
 # 全局锁目录(置于 .locks/ 而非 .workspaces/ 内,以便跨 workspace 共享)
 LOCKS_DIR = WORKSPACE_ROOT / ".locks"
+# V1.1.0 M5 新增(ADR-016 auto_archive):四级目录的归档层
+SKILL_REPO_DEPRECATED_DIR = SKILL_REPO_DIR / "_deprecated"
+# 全局锁目录(置于 .locks/ 而非 .workspaces/ 内,以便跨 workspace 共享)
+LOCKS_DIR = WORKSPACE_ROOT / ".locks"
 
 SANDBOX_DIR = WORKSPACE_ROOT / "sandbox"
 
@@ -224,7 +228,6 @@ def get_skill_registry_path(skill_id):
 def get_vector_index_path(skill_id):
     """生成 knowledge/vector_index/<skill_id>.vec 路径。"""
     return VECTOR_INDEX_DIR / f"{skill_id}.vec"
-
 
 def get_deprecated_path(skill_id, archive_date, seq=None):
     """生成 _deprecated/<id>/<date>_<seq>/ 路径。
