@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 CHECKER_MODULES = (
+    # V1.0 7 个核心
     "check_conventions",
     "check_agents_consistency",
     "check_state_machine_legality",
@@ -16,6 +17,15 @@ CHECKER_MODULES = (
     "check_judge_result",
     "check_audit_record",
     "check_rules_json",
+    # V1.1 新增 8 个(ADR-009/010/011/012)
+    "check_refine_metadata",
+    "check_fusion_metadata",
+    "check_workflow_json",
+    "check_skill_repo_layout",
+    "check_evolution_log",
+    "check_factory_paths",
+    "check_knowledge_base",
+    "check_embedding_backend",
 )
 
 # 接受 --root 的子 checker；其余（schema 类读 stdin/--path、rules.json 读 $HOME）
@@ -24,6 +34,15 @@ ROOT_AWARE_CHECKERS = frozenset({
     "check_conventions",
     "check_agents_consistency",
     "check_state_machine_legality",
+    # V1.1 新增 checker 也接受 --root
+    "check_refine_metadata",
+    "check_fusion_metadata",
+    "check_workflow_json",
+    "check_skill_repo_layout",
+    "check_evolution_log",
+    "check_factory_paths",
+    "check_knowledge_base",
+    "check_embedding_backend",
 })
 
 # schema 三件套：默认情况下由 runner 注入 --path 指向 __fixtures__/，避免子 checker
