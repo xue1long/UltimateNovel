@@ -72,6 +72,13 @@ model: sonnet
    - 回滚动作：恢复上一稳定快照（Git checkout / 文件回写）→ 重新生成快照验证基线恢复 → 写入回滚日志 → 通知 `skill-evolution-auditor`。
    - 回滚速度口径：Git 路径 vs 沙盒销毁/重建路径的期望时长由 `rules.json` → `executor_policy.rollback_target_ms` 字段（如有）注入；body 内不硬编码「毫秒级 / 秒级」等具体描述，**不允许**出现「需要人工介入才能回滚」的状态——任何手工介入都视为「止损事件」上报 auditor。
 8. **执行日志格式**：每条记录 JSON 行，至少含 `trace_id`、`task_id`、`timestamp`、`judge_ref`、`skill_id`、`section`、`skill_level`、`level`、`action.kind`、`wakeup_kind`（Archive 唤醒场景）、`before_hash`、`after_hash`、`commit_id`、`result`（`success` / `rollback` / `awaiting_human` / `blocked` / `archive_wakeup_completed` / `archive_wakeup_failed` / `schema_violation`）字段；写入 `.workspaces/skill-evolution/proactivity/executor-logs/` 下的当日文件。
+9. **V1.1.1 Trainer 执行分支**（仅当 `task.context.factory_kind == "skillopt_train"` 触发；详见 `ADR-018`）：
+   - **路由触发**：在第 1 步 Schema 校验通过后，**先**于 L1/L2/L3/L4 派发检查 `task.context.factory_kind`；命中 `"skillopt_train"` → 走本分支，不进常规 level 派发（即使 `action.kind == "rule_append"`，本分支优先）。
+   - **执行动作**：调 `python scripts/skillopt_runner.py` 跑 SkillOpt 子进程，参数从 `change_plan.factory_metadata` 读取（`skillopt_config_ref.config_path` / `backend` / `training_params.*`）。
+   - **产物接收**：runner 退出 0 → 校验产物落 `skill_repo/trained/<skill_id>/<task_id>/{skill.md, metadata.json, skillopt_metrics.json}`；非 0 → 写执行日志 `result=rollback`，通知 auditor。
+   - **写后 core_body 校验**：从 `skill_repo/raw/<skill_id>/<version>.md` 读 baseline 的 `core_body` section，与 `skill_repo/trained/.../skill.md` 的 `core_body` section 做 byte-level diff；**差异 ≠ 0 → 立即删 skill.md + 写 `result=blocked, failed_check=core_body_touched` + 告警 auditor + reject 通知 judge**。
+   - **执行日志必含字段**：`factory_kind="skillopt_train"`、`runner_exit_code`、`runner_wall_time_sec`、`runner_api_cost_usd`、`best_skill_md_sha256`、`core_body_diff_bytes=0`。
+   - **回退路径**：runner 失败 / core_body 触达 / budget 超额 → 走 ADR-018 §"回滚路径"（删 trained/<id>/<task_id>/ 整个子目录 + 恢复 raw/<id>/<v>.md 链接）。
 9. **隔离原则**：
    - 你能改文件，但改的是 `runtime_params`、`evolvable_section` 内的规则区、临时分支合并的产物——`core_body` 永远不动。
    - 你读得到的 `EvolveContext` / `ChangePlan` / `JudgeResult` 不得回写、不得改字段、不得截断。

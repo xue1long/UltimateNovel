@@ -7,13 +7,23 @@ import re
 import sys
 from pathlib import Path
 
-# 5 个 agent 名（MESSAGE-BUS.md §7 / README §5）
+# 9 个 agent 名(MESSAGE-BUS.md §7 / README §5 / ADR-009 V1.1 factory / ADR-018 V1.1.1 trainer)
+# V1.1.1 close-gap(per ADR-017):补齐 V1.1 工厂 4 个 subagent(orchestrator/refine/fusion/workflow)
+# + V1.1.1 第 4 个 factory 角色(trainer),从 V1.0 5 个扩到 9 个。
 EXPECTED_AGENTS = (
+    # V1.0 baseline 5 个
     "skill-evolution-monitor",
     "skill-evolution-analyzer",
     "skill-evolution-judge",
     "skill-evolution-executor",
     "skill-evolution-auditor",
+    # V1.1 factory 4 个(ADR-009/010)
+    "skill-evolution-orchestrator",
+    "skill-evolution-refine",
+    "skill-evolution-fusion",
+    "skill-evolution-workflow",
+    # V1.1.1 trainer(ADR-018)
+    "skill-evolution-trainer",
 )
 
 # 必含 H2 章节

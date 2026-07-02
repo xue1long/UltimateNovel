@@ -186,7 +186,7 @@
         "plan_id": "test_l3_retry_460ddabd",
         "level": "L3",
         "final_status": "applied",
-        "sandbox_created": true (sandbox2/codex-storyboard-r3b, R3b 基线)",
+        "sandbox_created": "true (sandbox2/codex-storyboard-r3b, R3b 基线)",
         "core_body_protection_verified": "三重: 路径级 + 结构级 + diff 级 (sandbox_commit_4c73580, 真实 plugins/codex-storyboard/ 0 改动)",
         "weekly_quota_consumed": 1,
         "monthly_cross_skill_consumed": 1,

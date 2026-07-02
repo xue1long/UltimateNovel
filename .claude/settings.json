@@ -8,7 +8,7 @@
       "Write(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/.workspaces/**)",
       "Edit(//c/Users/HP/OneDrive/240 - 项目/skill-evolution-studio/.workspaces/**)",
       "Bash(python scripts/*)",
-      "Bash(python .claude/state_machine.py*)"
+      "Bash(python scripts/state_machine.py*)"
     ]
   },
   "hooks": {

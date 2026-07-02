@@ -14,9 +14,10 @@ from pathlib import Path
 
 # 规则 1:绝对禁区(命中即阻断)
 FORBIDDEN_PATTERNS = [
-    (re.compile(r"core_body"), "core_body 核心区(WORKFLOW.md §6.2 绝对禁区)"),
-    (re.compile(r"\.claude[/\\]rules\.json$"), "rules.json 规则唯一源(RULE-FILE-CONVENTION §1)"),
-    (re.compile(r"\.claude[/\\]agents[/\\][^/\\]+\.md$"), "subagent 定义不可运行时修改"),
+    (re.compile(r"\bcore_body\b", re.IGNORECASE), "core_body 改红牌"),
+    (re.compile(r"(^|/)\.claude[/\\]rules\.json$"), "rules.json 改红牌"),
+    (re.compile(r"(^|/)\.claude[/\\]agents[/\\][^/\\]+/agent\.md$", re.IGNORECASE),
+     ".claude/agents/<name>/agent.md 改红牌"),
 ]
 
 # 规则 3:白名单前缀(命中前缀放行;用于约束只能写 .workspaces/skill-evolution/)

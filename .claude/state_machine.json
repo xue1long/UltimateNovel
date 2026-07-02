@@ -46,10 +46,16 @@
     "rollback"
   ],
   "module_owner": {
-    "context":        "monitor_agent",
-    "change_plan":    "analyze_agent",
-    "judge_result":   "judge_agent",
-    "execute_result": "execute_agent"
+    "context":        ["monitor_agent"],
+    "change_plan":    [
+      "analyze_agent",
+      "refine_agent",
+      "fusion_agent",
+      "workflow_builder_agent",
+      "trainer_agent"
+    ],
+    "judge_result":   ["judge_agent"],
+    "execute_result": ["execute_agent"]
   },
   "valid_operators": [
     "monitor_agent",
@@ -57,6 +63,10 @@
     "judge_agent",
     "execute_agent",
     "audit_agent",
-    "human"
+    "human",
+    "refine_agent",
+    "fusion_agent",
+    "workflow_builder_agent",
+    "trainer_agent"
   ]
 }

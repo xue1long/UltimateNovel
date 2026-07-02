@@ -26,6 +26,8 @@ CHECKER_MODULES = (
     "check_factory_paths",
     "check_knowledge_base",
     "check_embedding_backend",
+    # V1.1.1 新增 1 个(ADR-018 SkillOpt Trainer metadata)
+    "check_skillopt_metadata",
 )
 
 # 接受 --root 的子 checker；其余（schema 类读 stdin/--path、rules.json 读 $HOME）
@@ -43,6 +45,8 @@ ROOT_AWARE_CHECKERS = frozenset({
     "check_factory_paths",
     "check_knowledge_base",
     "check_embedding_backend",
+    # V1.1.1 新增
+    "check_skillopt_metadata",
 })
 
 # schema 三件套：默认情况下由 runner 注入 --path 指向 __fixtures__/，避免子 checker
@@ -112,7 +116,7 @@ def _run_one(name, verbose, root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="串跑 7 个 checker；任何失败 → 退出码 1")
+    parser = argparse.ArgumentParser(description="串跑 16 个 checker(8 V1.0 + 8 V1.1+1 V1.1.1)；任何失败 → 退出码 1")
     parser.add_argument("--verbose", action="store_true", help="打印每个 checker 的详细输出")
     parser.add_argument("--only", help="只跑指定 checker（逗号分隔；与 --skip 互斥）")
     parser.add_argument("--skip", help="跳过指定 checker（逗号分隔）")

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "pain": {
     "failure_rate_threshold": 0.15,
     "sample_size_threshold": 30,
@@ -158,5 +158,39 @@
     "consecutive_days": 7,
     "min_call_count_30d": 5,
     "archive_trigger": "auto_credit_decay"
+  },
+  "evolution_factory": {
+    "version": "1.1.1",
+    "skillopt_train": {
+      "max_wall_time_sec": 7200,
+      "max_api_cost_usd": 5.0,
+      "default_num_epochs": 4,
+      "default_train_size": 400,
+      "default_batch_size": 40,
+      "max_iterations": 16,
+      "min_improvement_pct": 1.0,
+      "min_regression_suite_pass_rate": 1.0,
+      "max_regression_suite_regressions": 0,
+      "min_baseline_score": 0.50,
+      "skillopt_executable": "C:/Users/HP/SkillOpt/.venv/Scripts/skillopt-train.exe",
+      "skillopt_root": "C:/Users/HP/SkillOpt",
+      "skillopt_default_backend": "azure_openai",
+      "allowed_backends": [
+        "azure_openai",
+        "claude",
+        "claude_chat",
+        "minimax",
+        "minimax_chat",
+        "qwen",
+        "qwen_chat"
+      ],
+      "forbidden_backends": [
+        "claude_code_exec",
+        "codex_exec"
+      ],
+      "core_body_protected": true,
+      "runner_timeout_buffer_sec": 300,
+      "audit_tag": "[SKILLOPT_TRAIN]"
+    }
   }
 }

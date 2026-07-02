@@ -25,6 +25,7 @@ from factory_paths import (  # noqa: E402
     SKILL_REPO_ITERATIONS_DIR,
     SKILL_REPO_FUSED_DIR,
     SKILL_REPO_DEPRECATED_DIR,
+    SKILL_REPO_TRAINED_DIR,  # V1.1.1 新增
 )
 
 
@@ -127,6 +128,57 @@ def validate_fused_layer() -> list[str]:
     return errors
 
 
+def validate_trained_layer() -> list[str]:
+    """校验 trained/ 层级(V1.1.1 新增,ADR-018)。
+
+    trained/<skill_id>/<task_id>/ 应含:
+      - skill.md            (best_skill.md 拷贝,300-2000 tokens)
+      - metadata.json       (含 baseline_hash / factory_kind / trained_at)
+      - skillopt_metrics.json (SkillOpt 训练指标,允许未来其他后端填同义字段)
+    """
+    errors: list[str] = []
+
+    if not SKILL_REPO_TRAINED_DIR.exists():
+        return []  # backward compat:未使用过 Trainer 视为合法
+
+    for skill_dir in SKILL_REPO_TRAINED_DIR.iterdir():
+        if not skill_dir.is_dir():
+            continue
+        skill_id = skill_dir.name
+
+        for task_dir in skill_dir.iterdir():
+            if not task_dir.is_dir():
+                continue
+            task_id = task_dir.name
+
+            skill_md = task_dir / "skill.md"
+            metadata = task_dir / "metadata.json"
+            metrics = task_dir / "skillopt_metrics.json"
+
+            if not skill_md.exists():
+                errors.append(f"trained/{skill_id}/{task_id}/ 缺 skill.md")
+            if not metadata.exists():
+                errors.append(f"trained/{skill_id}/{task_id}/ 缺 metadata.json")
+            else:
+                # metadata.json 必含 3 字段
+                try:
+                    data = json.loads(metadata.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as e:
+                    errors.append(
+                        f"trained/{skill_id}/{task_id}/metadata.json JSON 解析失败: {e}"
+                    )
+                    data = {}
+                for k in ("baseline_hash", "factory_kind", "trained_at"):
+                    if k not in data:
+                        errors.append(
+                            f"trained/{skill_id}/{task_id}/metadata.json 缺字段 {k}"
+                        )
+            if not metrics.exists():
+                errors.append(f"trained/{skill_id}/{task_id}/ 缺 skillopt_metrics.json")
+
+    return errors
+
+
 def validate_deprecated_layer() -> list[str]:
     """校验 _deprecated/<id>/<date>_<seq>/ 完整性(OPT-7)。"""
     errors: list[str] = []
@@ -203,6 +255,7 @@ def main() -> int:
     all_errors.extend(validate_raw_layer())
     all_errors.extend(validate_iterations_layer())
     all_errors.extend(validate_fused_layer())
+    all_errors.extend(validate_trained_layer())  # V1.1.1 新增
     all_errors.extend(validate_deprecated_layer())
 
     if all_errors:
@@ -214,8 +267,9 @@ def main() -> int:
     raw_count = sum(1 for d in SKILL_REPO_RAW_DIR.iterdir() if d.is_dir()) if SKILL_REPO_RAW_DIR.exists() else 0
     iter_count = sum(1 for d in SKILL_REPO_ITERATIONS_DIR.iterdir() if d.is_dir()) if SKILL_REPO_ITERATIONS_DIR.exists() else 0
     fused_count = sum(1 for d in SKILL_REPO_FUSED_DIR.iterdir() if d.is_dir()) if SKILL_REPO_FUSED_DIR.exists() else 0
+    trained_count = sum(1 for d in SKILL_REPO_TRAINED_DIR.iterdir() if d.is_dir()) if SKILL_REPO_TRAINED_DIR.exists() else 0
     dep_count = sum(1 for d in SKILL_REPO_DEPRECATED_DIR.iterdir() if d.is_dir()) if SKILL_REPO_DEPRECATED_DIR.exists() else 0
-    print(f"PASS: skill_repo 布局校验通过(raw={raw_count}, iterations={iter_count}, fused={fused_count}, deprecated={dep_count})")
+    print(f"PASS: skill_repo 布局校验通过(raw={raw_count}, iterations={iter_count}, fused={fused_count}, trained={trained_count}, deprecated={dep_count})")
     return 0
 
 

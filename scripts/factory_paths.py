@@ -37,10 +37,9 @@ SKILL_REPO_ITERATIONS_DIR = SKILL_REPO_DIR / "iterations"
 SKILL_REPO_FUSED_DIR = SKILL_REPO_DIR / "fused"
 # V1.1.0 M5 新增(ADR-016 auto_archive):四级目录的归档层
 SKILL_REPO_DEPRECATED_DIR = SKILL_REPO_DIR / "_deprecated"
-# 全局锁目录(置于 .locks/ 而非 .workspaces/ 内,以便跨 workspace 共享)
-LOCKS_DIR = WORKSPACE_ROOT / ".locks"
-# V1.1.0 M5 新增(ADR-016 auto_archive):四级目录的归档层
-SKILL_REPO_DEPRECATED_DIR = SKILL_REPO_DIR / "_deprecated"
+# V1.1.1 新增(ADR-018):第 5 层 —— Trainer 任务的训练产物
+# (SkillOpt / 未来 AutoML / RLHF 等数据驱动训练后端的 best_skill.md 落点)
+SKILL_REPO_TRAINED_DIR = SKILL_REPO_DIR / "trained"
 # 全局锁目录(置于 .locks/ 而非 .workspaces/ 内,以便跨 workspace 共享)
 LOCKS_DIR = WORKSPACE_ROOT / ".locks"
 
@@ -83,6 +82,7 @@ FACTORY_PATHS = {
         "iterations": str(SKILL_REPO_ITERATIONS_DIR),
         "fused": str(SKILL_REPO_FUSED_DIR),
         "deprecated": str(SKILL_REPO_DEPRECATED_DIR),
+        "trained": str(SKILL_REPO_TRAINED_DIR),  # V1.1.1 Trainer 产出层
     },
 
     "locks": str(LOCKS_DIR),
@@ -131,6 +131,7 @@ def ensure_factory_dirs():
         SKILL_REPO_ITERATIONS_DIR,
         SKILL_REPO_FUSED_DIR,
         SKILL_REPO_DEPRECATED_DIR,
+        SKILL_REPO_TRAINED_DIR,  # V1.1.1 新增
 
         LOCKS_DIR,
 
@@ -170,8 +171,8 @@ def get_skill_repo_path(skill_id, level, task_id=None, version=None):
 
     Args:
         skill_id: e.g. "docx"
-        level: "raw" | "iterations" | "fused"
-        task_id: iterations/fused 必须;raw 不需要
+        level: "raw" | "iterations" | "fused" | "trained"
+        task_id: iterations/fused/trained 必须;raw 不需要
         version: raw/<version>.md 需要;iterations/<from>-<to>.md 需要
 
     Returns:
@@ -187,6 +188,10 @@ def get_skill_repo_path(skill_id, level, task_id=None, version=None):
         if not task_id:
             raise ValueError("fused 必须传 task_id")
         return SKILL_REPO_FUSED_DIR / skill_id / task_id
+    elif level == "trained":  # V1.1.1 新增
+        if not task_id:
+            raise ValueError("trained 必须传 task_id")
+        return SKILL_REPO_TRAINED_DIR / skill_id / task_id
     else:
         raise ValueError(f"未知 level: {level}")
 
@@ -282,7 +287,8 @@ def main():
 
     if args.command == "ensure-dirs":
         ensure_factory_dirs()
-        print(f"OK: Factory 目录已就绪 ({len(FACTORY_PATHS['v10_existing']) + len(FACTORY_PATHS['skill_repo']) + 4} 个)")
+        n_dirs = sum(1 for p in WORKSPACE_ROOT.rglob("*") if p.is_dir())
+        print(f"OK: created {n_dirs} directories ...")
         return 0
     elif args.command == "dump":
         print(json.dumps(FACTORY_PATHS, ensure_ascii=False, indent=2))

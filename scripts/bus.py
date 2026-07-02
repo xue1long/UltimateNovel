@@ -25,10 +25,10 @@ EXECUTING_STATES = frozenset({"executing", "observing"})
 COMPLETED_STATES_FOR_WEEKLY = frozenset({"finished", "rollback"})
 
 
-def load_all_tasks(include_archive=False):
+def load_all_tasks(include_archive=False, tasks_dir: Path | None = None):
     """扫描 tasks/ 目录(可选包含 archive/)加载所有任务。"""
     tasks = []
-    search_dirs = [TASKS_DIR]
+    search_dirs = [tasks_dir or TASKS_DIR]
     if include_archive:
         search_dirs.append(ARCHIVE_DIR)
     for d in search_dirs:

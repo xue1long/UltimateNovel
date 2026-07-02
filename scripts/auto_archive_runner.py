@@ -30,6 +30,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,7 +65,7 @@ def acquire_global_lock(lock_dir: Path) -> bool:
                     ctypes.windll.kernel32.CloseHandle(h)
                     print(f"[LOCK] 全局锁存在(pid={existing_pid}),退出")
                     return False
-            except Exception:
+            except (ProcessLookupError, PermissionError, OSError):
                 pass
             # PID 文件存在但进程已死,删除并继续
             pid_file.unlink()
@@ -208,8 +209,8 @@ def main() -> int:
     parser.add_argument("--skill-id", help="单 Skill 调试(否则为全量扫描占位)")
     parser.add_argument("--dry-run", action="store_true", default=False,
                         help="只打印决策,不写盘")
-    parser.add_argument("--lock-dir", default="/tmp",
-                        help="全局锁目录(默认 /tmp)")
+    parser.add_argument("--lock-dir", default=tempfile.gettempdir(),
+                        help=f"全局锁目录(默认 {tempfile.gettempdir()})")
     parser.add_argument("--force", action="store_true", default=False,
                         help="强制覆盖已有归档(慎用)")
     args = parser.parse_args()
@@ -242,6 +243,7 @@ def main() -> int:
                         print(f"[DRY-RUN] would archive {args.skill_id} (version {version})")
                     else:
                         print(f"[DRY-RUN] would skip {args.skill_id}")
+                    release_skill_lock(args.skill_id)
                     return 0
 
                 result = archive_one_skill(args.skill_id, version)

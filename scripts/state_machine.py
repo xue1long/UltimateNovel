@@ -27,16 +27,32 @@ ALLOWED_FLOW = {
     "archived":        frozenset(),
 }
 
+# V1.1.1 升级(ADR-017 close-gap):所有 owner 改为 frozenset,
+# change_plan 允许多 owner(V1.1 4 个 factory 角色 + V1.0 analyze_agent)。
+# 业务侧使用 operator in MODULE_OWNER[stage] 做 set-membership 判断,
+# 单元素 frozenset 与原字符串行为兼容。
 MODULE_OWNER = {
-    "context":        "monitor_agent",
-    "change_plan":    "analyze_agent",
-    "judge_result":   "judge_agent",
-    "execute_result": "execute_agent",
+    "context":        frozenset({"monitor_agent"}),
+    "change_plan":    frozenset({
+        # V1.0 baseline
+        "analyze_agent",
+        # V1.1 factory 角色(ADR-009/010 规划,V1.1.1 落 bus)
+        "refine_agent", "fusion_agent", "workflow_builder_agent",
+        # V1.1.1 第 4 个 factory 角色(ADR-018,封装 SkillOpt)
+        "trainer_agent",
+    }),
+    "judge_result":   frozenset({"judge_agent"}),
+    "execute_result": frozenset({"execute_agent"}),
 }
 
 VALID_OPERATORS = frozenset({
+    # V1.0 baseline 6 个
     "monitor_agent", "analyze_agent", "judge_agent",
     "execute_agent", "audit_agent", "human",
+    # V1.1(per ADR-009/010,V1.1.1 retroactively 落 bus)
+    "refine_agent", "fusion_agent", "workflow_builder_agent",
+    # V1.1.1(per ADR-018)
+    "trainer_agent",
 })
 
 DEFAULT_STATE_MACHINE_PATH = Path(".claude/state_machine.json")

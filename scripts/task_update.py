@@ -62,7 +62,10 @@ def assert_valid_operator(operator):
 
 def assert_module_ownership(stage, operator):
     """步骤 2:模块所有权校验。
-    规则:operator == MODULE_OWNER[stage] 或 operator == "human" 才放行。
+
+    规则(V1.1.1 close-gap,per ADR-017):operator ∈ MODULE_OWNER[stage]
+    (set-membership) 或 operator == "human" 才放行。MODULE_OWNER[stage]
+    现在是 frozenset(可能多 owner),set-membership 判断兼容单元素与多元素。
     """
     if operator == "human":
         return  # human 通道可覆盖所有模块(L4 人工审批通道)
@@ -70,10 +73,10 @@ def assert_module_ownership(stage, operator):
         raise ValueError(
             f"非法 stage: {stage!r}; 合法值 = {sorted(ALLOWED_STAGES)}"
         )
-    owner = MODULE_OWNER[stage]
-    if operator != owner:
+    owners = MODULE_OWNER[stage]
+    if operator not in owners:
         raise PermissionError(
-            f"越权写入:stage={stage!r} 的唯一写入方是 {owner!r},"
+            f"越权写入:stage={stage!r} 的合法写入方是 {sorted(owners)!r},"
             f"当前 operator={operator!r} 无权写入"
         )
 
