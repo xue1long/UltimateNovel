@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "workflow-engine",
+  "version": "0.1.0-frame",
+  "layer": "L3",
+  "purpose": "11-state novel-writing workflow engine with commit / redo semantics",
+  "lineage": [
+    {
+      "project_id": "self",
+      "file_path": "src/workflow_pkg/state_machine.py",
+      "commit_sha": "<stub>",
+      "license": { "spdx_id": "MIT", "evidence_path": "../../LICENSE", "compatible": true },
+      "reuse": "none",
+      "notes": "Phase 0 framework stub — no source content fused yet."
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": ["op", "chapter_id"],
+      "properties": {
+        "op":         { "type": "string", "enum": ["commit", "redo", "persist", "retry", "transition"] },
+        "chapter_id": { "type": "string" },
+        "to":         { "type": "string", "enum": ["draft", "outline", "bible", "planted", "drafted", "revised", "quality_gated", "committed", "redo", "archived", "failed"] },
+        "payload":    { "type": "object" },
+        "attempts":   { "type": "integer", "minimum": 1, "default": 3 }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "state"],
+      "properties": {
+        "ok":    { "type": "boolean" },
+        "state": { "type": "string", "enum": ["draft", "outline", "bible", "planted", "drafted", "revised", "quality_gated", "committed", "redo", "archived", "failed"] },
+        "receipt": { "type": "object" }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "enum": ["invalid_transition", "redo_not_allowed", "persist_failure", "retry_exhausted"] },
+        "message": { "type": "string" }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    { "rules_path": "l3_canary.metrics", "type": "array", "default": ["error_rate", "p95_latency"], "purpose": "L3 canary 默认上报指标" },
+    { "rules_path": "circuit_breaker.max_consecutive_failures", "type": "integer", "default": 3, "purpose": "redo 循环超此值则降级到 human_review_packet" },
+    { "rules_path": "cost.service_tier.priority_multiplier", "type": "number", "default": 1.5, "purpose": "archive_wakeup / judge_l4_hold 任务的成本倍率" },
+    { "rules_path": "evolution_factory.novel_fusion.ai_tic_caps", "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"], "purpose": "drafted -> revised 阶段 prompt 受控词表" },
+    { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "状态机 payload 来源受控" }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      { "id": "transition-validity", "name": "状态机迁移合法性", "weight": 0.5, "threshold": 1.00, "evaluator": "rule-linter" },
+      { "id": "redo-bounded",        "name": "Redo 循环有界",     "weight": 0.5, "threshold": 0.95, "evaluator": "rule-linter" }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/workflow-engine/commit_then_redo.json",
+        "golden_path":  "scripts/__fixtures__/workflow-engine/golden/commit_then_redo.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_stub.py"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-WFE-stub-001",
+        "description": "Phase 0 stub 被误当作可运行引擎,被上层工作流调用",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
+      }
+    ],
+    "rollback": {
+      "vector": "executor:snapshot:rollback_to:<task_id>",
+      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+    }
+  },
+  "audit": {
+    "fused_at": "2026-07-03T13:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T13:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

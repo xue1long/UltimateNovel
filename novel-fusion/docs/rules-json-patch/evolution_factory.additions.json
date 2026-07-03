@@ -1,0 +1,77 @@
+{
+  "fusion_license_policy": {
+    "version": "1.0.0",
+    "purpose": "Novel-fusion Phase 0 LICENSE 核实结论:AGPL/GPL/BSL/SSPL 强 copyleft 项目零代码复用",
+    "strict_license_prefixes": [
+      "AGPL-",
+      "GPL-3.0",
+      "BSL-",
+      "SSPL-"
+    ],
+    "forbidden_reuse_for_strict_licenses": [
+      "snippet",
+      "full-file"
+    ],
+    "default_reuse_for_unknown_license": "idea-only",
+    "enforcement": "hard_reject_at_check_fusion_manifest",
+    "checker_ref": "scripts/check_fusion_manifest.py (parent-repo checker, run inside skill-evolution-studio)",
+    "evidence": "../license-audit.md",
+    "audit_tag": "[FUSION_LICENSE]"
+  },
+  "novel_fusion": {
+    "version": "1.0.0-phase0-proposal",
+    "merged_skill": "novel-fusion",
+    "task_id_ref": "phase-0-design",
+    "phase": "phase-0",
+    "status": "awaiting_v12_decision_circle",
+    "ai_tic_caps": {
+      "hard_rules_count": 26,
+      "soft_rules_count": 31,
+      "info_rules_count": 2,
+      "min_pass_rate_for_clean": 0.875,
+      "max_revise_rounds": 3,
+      "rule_table_path": "../ai-tic-unified-rule-table.md",
+      "category_weights": {
+        "vocabulary.slop": 0.2,
+        "metaphor.overuse": 0.15,
+        "structure.cliché": 0.15,
+        "dialogue.formulaic": 0.1,
+        "pacing.rhythm": 0.15,
+        "emotion.show-vs-tell": 0.1,
+        "world.flatness": 0.05,
+        "character.soullessness": 0.1
+      }
+    },
+    "manifest": {
+      "schema_path": "../fusion-manifest.schema.md",
+      "schema_version": "1.0.0"
+    },
+    "diagram_ref": "../diagrams/sequence-diagrams.md",
+    "audit_tag": "[NOVEL_FUSION]",
+    "model_hints": {
+      "cheap": {
+        "provider_priority": [
+          "ollama",
+          "azure_openai"
+        ],
+        "default_model": "gpt-4.1-mini"
+      },
+      "standard": {
+        "provider_priority": [
+          "azure_openai",
+          "claude"
+        ],
+        "default_model": "MiniMax-M3"
+      },
+      "premium": {
+        "provider_priority": [
+          "claude",
+          "azure_openai"
+        ],
+        "default_model": "claude-opus-4-6"
+      },
+      "whitelist_source": "harness.compatible_models",
+      "audit_tag": "[NOVEL_FUSION_MODEL_HINT]"
+    }
+  }
+}

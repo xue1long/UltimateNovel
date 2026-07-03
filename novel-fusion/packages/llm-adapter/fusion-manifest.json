@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "llm-adapter",
+  "version": "0.1.0-frame",
+  "layer": "L1",
+  "purpose": "Unified LLM provider abstraction over 9 protocols",
+  "lineage": [
+    {
+      "project_id": "self",
+      "file_path": "src/llm_adapter/core.py",
+      "commit_sha": "<stub>",
+      "license": { "spdx_id": "MIT", "evidence_path": "../../LICENSE", "compatible": true },
+      "reuse": "none",
+      "notes": "Phase 0 framework stub — no source content fused yet."
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": ["messages", "model_class"],
+      "properties": {
+        "messages": { "type": "array", "items": { "type": "object" } },
+        "model_class": { "type": "string", "enum": ["cheap", "standard", "premium"] },
+        "max_tokens": { "type": "integer", "minimum": 1 },
+        "stream": { "type": "boolean", "default": false }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["text", "tokens_in", "tokens_out", "latency_ms", "model_used"],
+      "properties": {
+        "text": { "type": "string" },
+        "tokens_in": { "type": "integer", "minimum": 0 },
+        "tokens_out": { "type": "integer", "minimum": 0 },
+        "latency_ms": { "type": "integer", "minimum": 0 },
+        "model_used": { "type": "string" },
+        "model_class": { "type": "string", "enum": ["cheap", "standard", "premium"] }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "enum": ["provider_unreachable", "rate_limited", "context_overflow", "auth_failed"] },
+        "message": { "type": "string" }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [
+      { "provider_id": "ollama",       "model_class": "cheap",    "required": false },
+      { "provider_id": "azure_openai", "model_class": "standard", "required": true  },
+      { "provider_id": "claude",       "model_class": "premium",  "required": false }
+    ],
+    "python_packages": []
+  },
+  "configuration": [
+    { "rules_path": "cost.budget.per_task_usd_soft_cap", "type": "number", "default": 5.0,  "purpose": "单次 chat() 超过此上限则中止并降级到 cheap 模型" },
+    { "rules_path": "cost.budget.per_task_usd_hard_cap", "type": "number", "default": 20.0, "purpose": "硬上限:超过直接 fail-fast,不自动续费" },
+    { "rules_path": "cost.service_tier.default",        "type": "string","default": "standard", "purpose": "调用方未指定 model_class 时的默认档位" },
+    { "rules_path": "harness.compatible_models",        "type": "array", "default": ["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed", "claude-opus-4-6", "gpt-4.1-mini"], "purpose": "允许路由的模型白名单" },
+    { "rules_path": "graphify.allowed_backends",        "type": "array", "default": ["ollama", "claude-cli"], "purpose": "LLM 流量限制在数据域内" },
+    { "rules_path": "evolution_factory.novel_fusion.ai_tic_caps", "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"], "purpose": "novel-fusion Phase 0 默认 AI-tic 帽清单" },
+    { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "严格许可证前缀清单,lineage 复用受控" }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      { "id": "repetition",  "name": "Provider 错误重复检测", "weight": 0.4, "threshold": 0.95, "evaluator": "regex" },
+      { "id": "ai-tic-caps", "name": "Prompt 注入安全",       "weight": 0.6, "threshold": 1.00, "evaluator": "rule-linter" }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/llm-adapter/ollama_cheap.json",
+        "golden_path":  "scripts/__fixtures__/llm-adapter/golden/ollama_cheap.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_stub.py"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-LLM-stub-001",
+        "description": "Phase 0 stub 被误当作可运行实现,被上层工作流调用",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
+      }
+    ],
+    "rollback": {
+      "vector": "executor:snapshot:rollback_to:<task_id>",
+      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+    }
+  },
+  "audit": {
+    "fused_at": "2026-07-03T13:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T13:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

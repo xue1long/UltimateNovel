@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "memory",
+  "version": "0.1.0-frame",
+  "layer": "L2",
+  "purpose": "Five-tier unified memory: state + sqlite_ts + canon + vector + foreshadow ledger",
+  "lineage": [
+    {
+      "project_id": "self",
+      "file_path": "src/memory_pkg/state.py",
+      "commit_sha": "<stub>",
+      "license": { "spdx_id": "MIT", "evidence_path": "../../LICENSE", "compatible": true },
+      "reuse": "none",
+      "notes": "Phase 0 framework stub — no source content fused yet."
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": ["tier", "op"],
+      "properties": {
+        "tier": { "type": "string", "enum": ["state", "sqlite_ts", "canon", "vector", "foreshadow"] },
+        "op":   { "type": "string", "enum": ["get", "set", "append", "query", "plant", "build", "pay", "drop", "list_active", "list_overdue", "snapshot"] },
+        "key":  { "type": "string" },
+        "value":{ "type": ["string", "number", "boolean", "object", "array", "null"] },
+        "thread_id":  { "type": "string" },
+        "chapter_id": { "type": "string" }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "data"],
+      "properties": {
+        "ok":   { "type": "boolean" },
+        "data": { "type": ["object", "array", "string", "number", "boolean", "null"] }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "enum": ["corruption", "missing_key", "schema_violation", "io_failure"] },
+        "message": { "type": "string" }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    { "rules_path": "evolution_factory.novel_fusion.ai_tic_caps", "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"], "purpose": "foreshadow 描述 prompt 受控词表" },
+    { "rules_path": "pain.failure_rate_threshold", "type": "number", "default": 0.15, "purpose": "30 章窗口超期伏笔占比超此阈值则升级 pain_grade=A" },
+    { "rules_path": "graphify.query_timeout_ms", "type": "integer", "default": 30000, "purpose": "vector.tier / canon.tier 遍历时的最大耗时" },
+    { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "若 ledger 字段来自严格许可证源,reuse 受控" }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      { "id": "foreshadow-progress", "name": "每章伏笔推进率", "weight": 0.6, "threshold": 0.80, "evaluator": "rule-linter" },
+      { "id": "canon-consistency",  "name": "Canon 冲突检测",  "weight": 0.4, "threshold": 0.95, "evaluator": "llm-judge" }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/memory/plant_then_pay.json",
+        "golden_path":  "scripts/__fixtures__/memory/golden/plant_then_pay.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_stub.py"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-MEM-stub-001",
+        "description": "Phase 0 stub 被误当作可运行存储,被上层工作流调用",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
+      }
+    ],
+    "rollback": {
+      "vector": "executor:snapshot:rollback_to:<task_id>",
+      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+    }
+  },
+  "audit": {
+    "fused_at": "2026-07-03T13:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T13:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

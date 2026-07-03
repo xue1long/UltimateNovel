@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-memory"
+version = "0.1.0-frame"
+description = "L2 five-tier memory store: state + sqlite_ts + canon + vector + foreshadow (novel-fusion Phase 0 framework stub)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "memory", "sqlite", "vector", "foreshadow", "phase-0-framework"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    # Phase 0 stub ships with no runtime deps.
+    # Phase 1 (post V1.2 decision-circle vote) will add:
+    #   - aiosqlite>=0.20
+    #   - numpy>=1.26
+    #   - pydantic>=2.6
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["memory_pkg*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

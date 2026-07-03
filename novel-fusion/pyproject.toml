@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion"
+version = "0.1.0-frame"
+description = "8-layer AI novel-writing framework"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "novel-fusion contributors" },
+]
+keywords = ["ai", "novel-writing", "framework", "fusion"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+# Phase 0 ships no runtime dependencies. Phase 1 will add:
+#   - litellm (L2 llm-adapter)
+#   - chromadb / lancedb (L1 + L3 memory)
+#   - langgraph (L4 workflow-engine)
+#   - pydantic>=2
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+    "black>=24.0",
+    "mypy>=1.8",
+]
+
+# ---------------------------------------------------------------------------
+# Workspace package references (Phase 1 will install these; Phase 0 lists them)
+# ---------------------------------------------------------------------------
+[tool.uv.sources]
+llm-adapter = { workspace = true }
+memory = { workspace = true }
+workflow-engine = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "packages/llm-adapter",
+    "packages/memory",
+    "packages/workflow-engine",
+]
+
+# ---------------------------------------------------------------------------
+# Tooling config (mirrors parent repo conventions where applicable)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["packages/*/tests"]
+addopts = "-ra --strict-markers"
