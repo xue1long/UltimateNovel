@@ -1,0 +1,59 @@
+{
+  "name": "skill-evolution-studio",
+  "version": "1.1.2",
+  "description": "多 Agent Skill 自进化系统 (V1.1.2) — 11 个 subagent:monitor/analyzer/judge/executor/auditor/orchestrator/refine/fusion/trainer/workflow + skillsmith/clarifier(new)",
+  "author": "Skill Evolution Studio Bot",
+  "license": "MIT",
+  "_source_attribution": "[source: obra/superpowers@using-superpowers — borrowed bootstrap pattern]",
+  "_borrowed_disciplines": [
+    "Iron Law (verification-before-completion)",
+    "Systematic Debugging 4 phases (systematic-debugging)",
+    "Brainstorming HARD-GATE (brainstorming)",
+    "TDD RED-GREEN-REFACTOR (test-driven-development)",
+    "Skill Authoring TDD (writing-skills)"
+  ],
+  "subagents": {
+    "monitor":      "skill-evolution-monitor.md",
+    "analyzer":     "skill-evolution-analyzer.md",
+    "judge":        "skill-evolution-judge.md",
+    "executor":     "skill-evolution-executor.md",
+    "auditor":      "skill-evolution-auditor.md",
+    "orchestrator": "skill-evolution-orchestrator.md",
+    "refine":       "skill-evolution-refine.md",
+    "fusion":       "skill-evolution-fusion.md",
+    "trainer":      "skill-evolution-trainer.md",
+    "workflow":     "skill-evolution-workflow.md",
+    "skillsmith":   "skill-evolution-skillsmith.md (V1.1.2 new, superpowers@writing-skills)",
+    "clarifier":    "skill-evolution-clarifier.md (V1.1.2 new, superpowers@brainstorming)"
+  },
+  "checks": {
+    "runner": "scripts/check_all.py",
+    "atomic_checkers": 20,
+    "borrowed_discipline_evals": 19
+  },
+  "commands": {
+    "register_skill":      "python scripts/knowledge_register.py --skill-id <id> --root .",
+    "create_task":         "python scripts/task_create.py --skill-id <id> --context <ctx.json>",
+    "update_task":         "python scripts/task_update.py --task-id <id> --stage <s> --data <d.json>",
+    "archive_task":        "python scripts/task_archive.py --task-id <id>",
+    "auto_archive":        "python scripts/auto_archive_runner.py --skill-id <id>",
+    "embed_rebuild":       "python scripts/embedding_rebuild.py --skill-id <id> --root . --backend ollama",
+    "graph_rebuild":       "python scripts/rebuild_graph.py",
+    "fulltext_rebuild":    "python scripts/rebuild_fulltext_index.py",
+    "run_all_checks":      "python scripts/check_all.py --root .",
+    "run_borrowed_evals":  "python test-runs/borrowed-discipline-evals/run.py"
+  },
+  "hooks": {
+    "PreToolUse_Write_Edit": [
+      "python scripts/pre_write_hook.py (blocks: core_body | rules.json | subagent prompt drift | hedge words)"
+    ]
+  },
+  "constraints": {
+    "core_body_sacred":     "PreToolUse hook + per-checker defense in depth (4 layers)",
+    "rules_json_protected": "Single source — only factory pipeline + ADR may modify",
+    "subagent_prompts":     "Cannot be hot-mutated (lock on file existence)",
+    "evidence_required":    "All completion claims (execute_result / audit_record) must have evidence 3-tuple",
+    "tdd_red_required":     "L1+ iterations metadata must include pre_test_status=failing with exit_code != 0",
+    "phases_required":      "L3+ change_plan must include systematic_debugging {phase_1..4} confirmed"
+  }
+}

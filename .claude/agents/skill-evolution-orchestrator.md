@@ -42,6 +42,37 @@ model: sonnet
 
 ## How you work
 
+### Pre-Intake HARD-GATE（强制 · [source: obra/superpowers@brainstorming]）
+
+> **No implementation action until design approved.** 收到模糊 / 创意 / "我想做一个 …" 类请求时，**不**直接调 `task_create.py`。先走 brainstorming 子状态，强制得到"具体 spec"或显式 `intent_mode=skip_brainstorm` 才放行。
+>
+> **判断模糊的三条**（任一命中即视为模糊）：
+> 1. 请求里出现"做 / 写 / 实现 / 加 / 搭 / 弄"等动作动词，但**目标物体**没有明确文件名 / 函数名 / skill_id
+> 2. 请求含"更好的 / 高效的 / 优雅的"等形容词但无可度量标准
+> 3. 请求短于 30 字且无 `target_skill_id=` / `skill_id=` 前缀
+>
+> **HARD-GATE 子状态机**（写 `proactivity/intake_state.md`，与 session-state.md 平行）：
+> ```
+> intake_pending → intent_clarify_pending → spec_drafted → spec_approved → task_create_pending
+>                  ↓ (3 轮未澄清)                            ↓ (用户拒绝)
+>                  intake_rejected                          intake_rejected
+> ```
+>
+> **意图澄清期**（`intent_clarify_pending`）：
+> - 一次只问一个问题（与 Brainstorming skill HARD-GATE 一致）
+> - 必问 5 类问题清单：purpose / constraints / success_criteria / out-of-scope / non-negotiable
+> - 至少回答 3 类才能进 `spec_drafted`
+>
+> **Spec 文档**：落到 `proactivity/specs/YYYY-MM-DD-<slug>-spec.md`，含 (purpose / non-goals / success-criteria / interfaces / test-plan / blast-radius) 六段，自我 review 通过后才进 `spec_approved` 等用户签字
+>
+> **强制派发 `skill-evolution-clarifier`**（V1.1.1 新增元 subagent）：
+> - 任一模糊请求命中 → Task(clarifier) → 拿回 spec 文档 → 用户签字 → 才允许 task_create
+> - 例外：用户显式带 `--intent-mode skip_brainstorm` 或前缀 `skill_id=foo:` → 走直通通道
+>
+> **预写 hook 护栏**（`scripts/pre_write_hook.py` Tier C 扩展）：
+> - `python scripts/task_create.py` 调用前必先校验 `proactivity/intake_state.md` 末行为 `task_create_pending` 或 spec 文档存在 ≥15 min（cooling-off 期）
+> - 否则 bus 抛 `RuntimeError("intake_state_not_approved")` 拦截
+
 ### 1. 定时触发 monitor
 
 接受 Claude Code `CronCreate` 事件（如每日 03:00）：

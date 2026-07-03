@@ -1,0 +1,53 @@
+{
+  "task_id": "evolve-20260703-phase1",
+  "modify_action": "cross_skill_absorb",
+  "source_skill_id": "obra-superpowers:verification-before-completion",
+  "is_cross_learn": true,
+  "suggest_level": "L3",
+  "rule_list": [
+    "evidence.command_run mandatory on completion claims",
+    "evidence.exit_code mandatory on completion claims",
+    "evidence.timestamp mandatory on completion claims"
+  ],
+  "patch_ref": {
+    "path": ".workspaces/skill-evolution/drafts/analyzer/verify-iron-law/evolve-20260703-phase1.patch",
+    "hash": "sha256:111222"
+  },
+  "linked_case_ids": ["case-001", "case-002"],
+  "author": "analyzer",
+  "root_cause": {
+    "category": "L3 cross_skill",
+    "observation": "executor 完成态无 evidence 时无法被 check_completion_evidence 拦截",
+    "blast_radius": ".claude/agents/skill-evolution-executor.md — 1 file"
+  },
+  "systematic_debugging": {
+    "phase_1_reproduce": {
+      "command": "cat execute_result.json | jq '.evidence'",
+      "exit_code": 1,
+      "observation": "evidence 段缺失 → check_completion_evidence FAIL 可重现"
+    },
+    "phase_2_locate": {
+      "file_candidates": [
+        ".claude/agents/skill-evolution-executor.md:54",
+        "scripts/check_completion_evidence.py:20"
+      ],
+      "line_anchors": [
+        54,
+        20
+      ]
+    },
+    "phase_3_hypothesize": {
+      "hypotheses": [
+        "H1: prompt 缺 Iron Law 段(subagent 不知道要写 evidence)",
+        "H2: schema 缺证据字段(judge 不知道 evidence 是必填)"
+      ],
+      "chosen": "H1"
+    },
+    "phase_4_verify": {
+      "test_command": "python scripts/check_borrow_attribution.py --root .",
+      "test_exit_code": 0,
+      "outcome": "confirmed"
+    }
+  },
+  "_doc": "Tier A-2 fixture: L3 change_plan with all 4 systematic_debugging phases present"
+}

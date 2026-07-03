@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/pre_write_hook.py",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  },
+  "_doc": "V1.1.2 + superpowers 借鉴加固:core_body / rules.json / subagent drift / hedge words 全拦截"
+}

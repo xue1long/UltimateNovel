@@ -28,6 +28,15 @@ CHECKER_MODULES = (
     "check_embedding_backend",
     # V1.1.1 新增 1 个(ADR-018 SkillOpt Trainer metadata)
     "check_skillopt_metadata",
+    # V1.1.2 [superpowers 借鉴] 新增 4 个
+    # (C1) execute_result 完成态必含 evidence 三件套
+    "check_completion_evidence",
+    # (C2) L3+ change_plan 必含 systematic_debugging 四阶段
+    "check_analyzer_phases",
+    # (C3) iterations metadata.json 必含 RED 阶段证据
+    "check_red_phase",
+    # (C4) 借鉴段落必含 [source: obra/superpowers@<skill>] attribution
+    "check_borrow_attribution",
 )
 
 # 接受 --root 的子 checker；其余（schema 类读 stdin/--path、rules.json 读 $HOME）
@@ -47,15 +56,21 @@ ROOT_AWARE_CHECKERS = frozenset({
     "check_embedding_backend",
     # V1.1.1 新增
     "check_skillopt_metadata",
+    # V1.1.2 新增 root-aware
+    "check_red_phase",          # 扫 iterations/ 下所有 metadata.json
+    "check_borrow_attribution", # 扫 .claude/agents/*.md + scripts/*.{py,md}
 })
 
-# schema 三件套：默认情况下由 runner 注入 --path 指向 __fixtures__/，避免子 checker
+# schema 五件套：默认情况下由 runner 注入 --path 指向 __fixtures__/，避免子 checker
 # 因 stdin 是 tty 而打印 ⊘ 跳过。fixture 路径相对 scripts/__fixtures__/；
 # 解析时优先用 --root（用户显式指定项目根），否则回退到 runner 自身的 __file__。
 _SCHEMA_FIXTURE_NAMES = {
     "check_change_plan": "change_plan.fixture.json",
     "check_judge_result": "judge_result.fixture.json",
     "check_audit_record": "audit_record.fixture.json",
+    # V1.1.2 新增 schema 校验 fixture
+    "check_completion_evidence": "execute_result.fixture.json",
+    "check_analyzer_phases": "change_plan_phases.fixture.json",
 }
 
 
@@ -116,7 +131,7 @@ def _run_one(name, verbose, root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="串跑 16 个 checker(8 V1.0 + 8 V1.1+1 V1.1.1)；任何失败 → 退出码 1")
+    parser = argparse.ArgumentParser(description="串跑 20 个 checker(7 V1.0+8 V1.1+1 V1.1.1+4 V1.1.2 借鉴)；任何失败 → 退出码 1")
     parser.add_argument("--verbose", action="store_true", help="打印每个 checker 的详细输出")
     parser.add_argument("--only", help="只跑指定 checker（逗号分隔；与 --skip 互斥）")
     parser.add_argument("--skip", help="跳过指定 checker（逗号分隔）")

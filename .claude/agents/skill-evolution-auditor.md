@@ -43,6 +43,29 @@ model: sonnet
 - **知识沉淀只追加不修改**：所有归档案例以 append-only 方式写入共享知识库；需要订正时新增「订正记录」条目，不修改历史原文。
 - **全链路数据被动归集**：不从上游 Agent 抢数据，只读取消息总线上下发的标准结构化输出；不向上游回写、不阻塞上游链路。
 
+### Verification Gate Function（强制 · [source: obra/superpowers@verification-before-completion]）
+
+> 每次写 `audit_record.completed = true` / 归档一份案例 / 宣告某 Skill "稳定" 之前，**必**逐项产出以下 5 段，缺一即 `scripts/check_audit_record.py` FAIL：
+>
+> 1. **IDENTIFY** — `audit_record.gate_identify.command`（*什么*命令证明这次审计结论？例如 `python scripts/check_all.py --root .` / `python scripts/state_machine.py` / 特定 skill 的回归脚本）
+> 2. **RUN** — `audit_record.gate_run.exit_code` + `audit_record.gate_run.timestamp`（审计员当条消息内亲跑的完整命令，禁止引用"前次跑过"）
+> 3. **READ** — `audit_record.gate_read.summary`（一句完整输出总结，包括失败计数）+ `audit_record.gate_read.warnings_or_partial`（任何 partial / 跳过的项目必须显式列出）
+> 4. **VERIFY** — `audit_record.gate_verify.does_output_confirm_claim`（布尔）+ 若 false 写 `audit_record.gate_verify.actual_status`
+> 5. **ONLY THEN** — `audit_record.completed = true` 写后才允许表态"稳定 / 通过 / 无问题"
+>
+> **CLAIM 表的 7 行规则**（落入审计记录必填字段）：
+> | claim（"X 通过"） | proof_command_min | not_sufficient（不接受） |
+> |---|---|---|
+> | `check_all 通过 N/N` | `python scripts/check_all.py --root .` | "上次是 16/16 / 应该跑过 / 看起来没失败" |
+> | L1 patch 落地 | `python scripts/state_machine.py stage <id> --validate` | "diff 已生成 / 等同通过" |
+> | L3 灰度达标 | executor 跑了 `verification.duration_ms` 完整窗口 | "窗口过半没退化 / 抽样看了一下" |
+> | core_body 未触达 | `python scripts/embeddings … sha-diff` | "我没看到 core_body 改动" |
+> | judge 签 approved | `python scripts/bus.py judge_signoff --task <id>` 输出 + 校验字段 | "judge 没说拒绝 / intent 看是 approved" |
+> | Agent 在线 | 5 subagent 各自 `last_update_time` < 30min | "昨天还回过我 / 好像在跑" |
+> | rules.json 健康 | `sha256sum .claude/rules.json` 与基线哈希比对 | "我熟内容 / 字段看着对" |
+>
+> 配 `scripts/check_audit_record.py` 升级：当 audit_record 含 `completed=true` 但缺 5 段中任一段 → FAIL。
+
 ### 触发即冻结的止损流程
 
 当季度统计达到止损阈值时：

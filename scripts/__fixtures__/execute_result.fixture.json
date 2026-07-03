@@ -1,0 +1,25 @@
+{
+  "task_id": "evolve-20260703-evidence1",
+  "skill_id": "docx",
+  "section": "runtime_params",
+  "skill_level": "tool",
+  "level": "L1",
+  "action": {
+    "kind": "param_update",
+    "param_path": "runtime_params.docx_table_density",
+    "from_value": 0.5,
+    "to_value": 0.7
+  },
+  "result": "success",
+  "before_hash": "sha256:abc000",
+  "after_hash": "sha256:def111",
+  "commit_id": "9f1c4a8",
+  "evidence": {
+    "command_run": "python scripts/check_all.py --root . --only check_conventions",
+    "exit_code": 0,
+    "timestamp": "2026-07-03T01:20:15.123456",
+    "output_summary": "1/1 checker passed"
+  },
+  "judge_ref": "evolve-20260703-evidence1/judge",
+  "_doc": "Tier A-1 fixture: simulate L1 param_update completion with evidence 3-tuple"
+}

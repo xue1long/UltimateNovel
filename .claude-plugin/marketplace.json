@@ -1,0 +1,37 @@
+{
+  "_doc": "Skill Evolution Studio marketplace manifest — V1.1.2 superpowers 借鉴加速发布通道",
+  "$schema": "https://superpowers.marketplace/schema/v1.json",
+  "name": "obra-style-skill-evolution-studio",
+  "version": "1.1.2",
+  "owner": "skill-evolution-studio",
+  "publish_date": "2026-07-03",
+  "_source_attribution": "[source: obra/superpowers@using-superpowers — bootstrap pattern]",
+  "plugins": [
+    {
+      "name": "skill-evolution-studio",
+      "version": "1.1.2",
+      "source": ".",
+      "description": "Multi-agent skill self-evolution system. 11 subagents + 20 atomic checkers + 19 borrowed-discipline evals.",
+      "tags": ["multi-agent", "skill-evolution", "self-healing", "tdd", "verification"],
+      "borrowed_from": [
+        {"repo": "obra/superpowers", "license": "MIT", "components": 5,
+         "disciplines": ["Iron Law", "Systematic Debugging 4-phase", "Brainstorming HARD-GATE",
+                         "TDD RED-GREEN-REFACTOR", "Writing Skills TDD"]},
+      ],
+      "install": {
+        "claude_code": "/plugin install skill-evolution-studio@skill-evolution-marketplace",
+        "manual": "git clone + python scripts/check_all.py --root ."
+      },
+      "verification": {
+        "checks": "python scripts/check_all.py --root .",
+        "expected": "通过: 20 / 20",
+        "borrowed_evals": "python test-runs/borrowed-discipline-evals/run.py",
+        "borrowed_expected": "通过: 19 / 19"
+      }
+    }
+  ],
+  "external_marketplaces": {
+    "_doc": "Compatible with obra/superpowers marketplace schema (see .claude-plugin/marketplace.json)",
+    "primary_reference": "https://github.com/obra/superpowers"
+  }
+}

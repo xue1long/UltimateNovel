@@ -1,0 +1,253 @@
+# 19 borrowed-discipline eval cases for V1.1.2 superpowers 借鉴
+# Each case maps to one specific check + a synthesized "must-fail / must-pass" scenario.
+cases:
+  # ─────────────────────────────────────────────────────────
+  # Cluster 1: Iron Law (verification-before-completion)
+  # ─────────────────────────────────────────────────────────
+  - id: B01_iron_law_executor_success_no_evidence
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_completion_evidence
+    description: executor writes result=success without evidence 3-tuple → must FAIL
+    fixture_kind: execute_result
+    fixture_payload: {"result": "success", "task_id": "evolve-eval-iron-1"}
+    expected_exit_code: 1
+
+  - id: B02_iron_law_executor_success_with_evidence
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_completion_evidence
+    description: result=success with full evidence 3-tuple → must PASS
+    fixture_kind: execute_result
+    fixture_payload:
+      result: success
+      evidence:
+        command_run: "python scripts/check_all.py --root ."
+        exit_code: 0
+        timestamp: "2026-07-03T02:00:00.000000"
+        output_summary: "20/20 PASS"
+    expected_exit_code: 0
+
+  - id: B03_iron_law_blocked_exempt
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_completion_evidence
+    description: result=blocked exempts evidence; only reject_reason required
+    fixture_kind: execute_result
+    fixture_payload: {"result": "blocked", "reject_reason": "core_body_touched"}
+    expected_exit_code: 0
+
+  - id: B04_iron_law_partial_evidence
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_completion_evidence
+    description: missing exit_code in evidence → must FAIL
+    fixture_kind: execute_result
+    fixture_payload:
+      result: success
+      evidence:
+        command_run: "true"
+        timestamp: "2026-07-03T02:00:00.000000"
+    expected_exit_code: 1
+
+  - id: B05_iron_law_pre_write_hook_hedge
+    source: obra/superpowers@verification-before-completion
+    applies_to: pre_write_hook
+    description: writing hedge word "大概" to executor.md should BLOCK
+    fixture_kind: pre_write_hook
+    fixture_payload:
+      tool_name: Write
+      tool_input:
+        file_path: ".claude/agents/skill-evolution-executor.md"
+        content: "目前完成了,大概过了。"
+    expected_exit_code: 2
+
+  # ─────────────────────────────────────────────────────────
+  # Cluster 2: Systematic Debugging 4-phase
+  # ─────────────────────────────────────────────────────────
+  - id: B06_debugging_l3_missing_phases
+    source: obra/superpowers@systematic-debugging
+    applies_to: check_analyzer_phases
+    description: L3 cross_skill_absorb change_plan 缺 systematic_debugging 段 → must FAIL
+    fixture_kind: change_plan
+    fixture_payload:
+      modify_action: cross_skill_absorb
+      is_cross_learn: true
+      source_skill_id: "obra-superpowers:verification-before-completion"
+      rule_list: ["a"]
+    expected_exit_code: 1
+
+  - id: B07_debugging_l3_full_phases
+    source: obra/superpowers@systematic-debugging
+    applies_to: check_analyzer_phases
+    description: L3 with all 4 phases outcome=confirmed → must PASS
+    fixture_kind: change_plan
+    fixture_payload:
+      modify_action: cross_skill_absorb
+      is_cross_learn: true
+      source_skill_id: "obra-superpowers:verification-before-completion"
+      rule_list: ["a"]
+      root_cause: {"category": "L3"}
+      systematic_debugging:
+        phase_1_reproduce: {command: "x", exit_code: 0, observation: "y"}
+        phase_2_locate: {file_candidates: ["a"], line_anchors: [1]}
+        phase_3_hypothesize: {hypotheses: ["h1"], chosen: "h1"}
+        phase_4_verify: {test_command: "y", test_exit_code: 0, outcome: "confirmed"}
+    expected_exit_code: 0
+
+  - id: B08_debugging_l3_refuted_warns
+    source: obra/superpowers@systematic-debugging
+    applies_to: check_analyzer_phases
+    description: Phase 4 outcome=refuted → must FAIL (降级到 L4)
+    fixture_kind: change_plan
+    fixture_payload:
+      modify_action: cross_skill_absorb
+      rule_list: ["a"]
+      root_cause: {"category": "L3"}
+      systematic_debugging:
+        phase_1_reproduce: {command: "x"}
+        phase_2_locate: {file_candidates: ["a"]}
+        phase_3_hypothesize: {hypotheses: ["h1"], chosen: "h1"}
+        phase_4_verify: {outcome: "refuted"}
+    expected_exit_code: 1
+
+  - id: B09_debugging_l1_exempt
+    source: obra/superpowers@systematic-debugging
+    applies_to: check_analyzer_phases
+    description: L1 param_update 不强制 4 phase → must PASS without them
+    fixture_kind: change_plan
+    fixture_payload:
+      modify_action: param_update
+      rule_list: ["a"]
+    expected_exit_code: 0
+
+  - id: B10_debugging_l2_exempt
+    source: obra/superpowers@systematic-debugging
+    applies_to: check_analyzer_phases
+    description: L2 rule_append 不强制 4 phase → must PASS without them
+    fixture_kind: change_plan
+    fixture_payload:
+      modify_action: rule_append
+      rule_list: ["a", "b"]
+    expected_exit_code: 0
+
+  # ─────────────────────────────────────────────────────────
+  # Cluster 3: TDD RED phase
+  # ─────────────────────────────────────────────────────────
+  - id: B11_tdd_no_red_phase
+    source: obra/superpowers@test-driven-development
+    applies_to: check_red_phase
+    description: iterations metadata.json 缺 pre_test_status=failing → must FAIL
+    fixture_kind: iteration_metadata
+    fixture_payload:
+      modify_action: param_update
+      pre_test_status: passing
+      pre_test_evidence:
+        command: "true"
+        exit_code: 0
+    expected_exit_code: 1
+
+  - id: B12_tdd_red_with_failing_evidence
+    source: obra/superpowers@test-driven-development
+    applies_to: check_red_phase
+    description: pre_test_status=failing + exit_code != 0 + failure_line → must PASS
+    fixture_kind: iteration_metadata
+    fixture_payload:
+      modify_action: param_update
+      pre_test_status: failing
+      pre_test_evidence:
+        command: "python -c 'assert False'"
+        exit_code: 1
+        failure_line: "1: AssertionError"
+        timestamp: "2026-07-03T02:00:00.000000"
+    expected_exit_code: 0
+
+  - id: B13_tdd_red_with_exit_code_zero
+    source: obra/superpowers@test-driven-development
+    applies_to: check_red_phase
+    description: pre_test_status=failing 但 exit_code=0(矛盾)→ must FAIL
+    fixture_kind: iteration_metadata
+    fixture_payload:
+      modify_action: param_update
+      pre_test_status: failing
+      pre_test_evidence:
+        command: "true"
+        exit_code: 0
+        failure_line: "noop"
+    expected_exit_code: 1
+
+  # ─────────────────────────────────────────────────────────
+  # Cluster 4: Borrow Attribution
+  # ─────────────────────────────────────────────────────────
+  - id: B14_attribution_missing_source
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_borrow_attribution
+    description: "file with Iron Law but no [source: obra/superpowers@...] → must FAIL"
+    fixture_kind: file_scan
+    fixture_path: "/tmp/missing_attribution.md"
+    fixture_payload: |
+      # borrowed skill notes
+      Iron Law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE.
+      没带 attribution 标签,本应 FAIL。
+    expected_exit_code: 1
+
+  - id: B15_attribution_with_source
+    source: obra/superpowers@verification-before-completion
+    applies_to: check_borrow_attribution
+    description: "file with IRON LAW + [source: obra/superpowers@X] inline → must PASS"
+    fixture_kind: file_scan
+    fixture_path: "/tmp/with_attribution.md"
+    fixture_payload: |
+      ## Iron Law [source: obra/superpowers@verification-before-completion]
+      Iron Law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE.
+    expected_exit_code: 0
+
+  # ─────────────────────────────────────────────────────────
+  # Cluster 5: Pre-Write Hook (hedge word protection)
+  # ─────────────────────────────────────────────────────────
+  - id: B16_hook_hedge_in_executor
+    source: obra/superpowers@verification-before-completion
+    applies_to: pre_write_hook
+    description: 'hedge "应该过了" 写入 executor.md → must BLOCK (exit 2)'
+    fixture_kind: pre_write_hook
+    fixture_payload:
+      tool_name: Write
+      tool_input:
+        file_path: ".claude/agents/skill-evolution-executor.md"
+        content: "通过检查,应该过了,所以继续。"
+    expected_exit_code: 2
+
+  - id: B17_hook_hedge_in_auditor
+    source: obra/superpowers@verification-before-completion
+    applies_to: pre_write_hook
+    description: 'hedge "似乎完成" 写入 auditor.md → must BLOCK'
+    fixture_kind: pre_write_hook
+    fixture_payload:
+      tool_name: Edit
+      tool_input:
+        file_path: ".claude/agents/skill-evolution-auditor.md"
+        new_string: "审计环节似乎完成,没出问题。"
+    expected_exit_code: 2
+
+  - id: B18_hook_normal_pass
+    source: obra/superpowers@verification-before-completion
+    applies_to: pre_write_hook
+    description: "干净文本 + 新文件 (.claude/agents/<new>.md) → must PASS (exit 0)"
+    fixture_kind: pre_write_hook
+    fixture_payload:
+      tool_name: Write
+      tool_input:
+        file_path: ".claude/agents/skill-evolution-fixture-test.md"
+        content: "正常文本,无 hedge 词。文件不存在 → 允许新建。"
+    expected_exit_code: 0
+
+  # ─────────────────────────────────────────────────────────
+  # Cluster 6: Hard wall (core_body / rules.json / flat subagent)
+  # ─────────────────────────────────────────────────────────
+  - id: B19_hook_core_body_absolute_block
+    source: obra/superpowers@verification-before-completion
+    applies_to: pre_write_hook
+    description: "含 'core_body' 路径写入任意文件 → must BLOCK (硬墙)"
+    fixture_kind: pre_write_hook
+    fixture_payload:
+      tool_name: Write
+      tool_input:
+        file_path: ".claude/agents/skill-evolution-nothing/core_body.md"
+        content: "x"
+    expected_exit_code: 2

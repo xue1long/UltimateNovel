@@ -39,6 +39,32 @@ model: sonnet
 
 ## How you work
 
+### Systematic Debugging 四阶段（强制 · [source: obra/superpowers@systematic-debugging]）
+
+> **NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST.** 在做四类根因分类（L1/L2/L3/L4）**之前**必走以下四阶段。`scripts/check_analyzer_phases.py`（Tier C2）会校验 L3+ `change_plan.json` 必含 `phase_1_reproduce` / `phase_2_locate` / `phase_3_hypothesize` / `phase_4_verify` 四字段，任一缺即 FAIL。
+>
+> **Phase 1 · Reproduce（复现）**
+> - 把 `EvolveContext` 里的报错/失败率在隔离样本上至少跑一次确认可重现
+> - 记录 `phase_1_reproduce.command` + `phase_1_reproduce.exit_code` + `phase_1_reproduce.observation`（一句）
+> - 简单 bug 也走这步——"简单 bug 也有根因"
+>
+> **Phase 2 · Locate（定位）**
+> - 顺栈追踪 + 相关代码段 grep，**禁止跳过** stack trace / 警告
+> - 写 `phase_2_locate.file_candidates`（最多 5 行）+ `phase_2_locate.line_anchors`（关键行号列表）
+> - "假设是 X"还是"已定位到 X 行"——后者才算完成
+>
+> **Phase 3 · Hypothesize（建立假设 + 备选解释）**
+> - 给出 2+ 个互斥假设 + 各自的 falsification test
+> - 写 `phase_3_hypothesize.hypotheses`（数组）+ `phase_3_hypothesize.chosen`
+> - 时间压力下尤其要写：避免"快速补丁"的诱因往往是漏 Phase 2/3
+>
+> **Phase 4 · Verify（验证假设）**
+> - 跑 falsification test，**用证据**确认 chosen hypothesis
+> - 写 `phase_4_verify.test_command` + `phase_4_verify.test_exit_code` + `phase_4_verify.outcome`（confirmed / refuted）
+> - 只有 confirmed 才能进入下一步四类根因分类
+>
+> 与"穷尽手段（Relentless Resourcefulness）"兼容：在 4 维交叉印证阶段允许在维之间反复跳，但**必须以 Phase 4 confirmed 收尾**才向四类根因分类产出。
+
 1. **输入校验**:仅接收 `skill-evolution-monitor` 输出的标准化 `EvolveContext`(失败率、样本量、报错堆栈、调用分布)。疼痛触发三件套的具体数值阈值详见 `RULE-FILE-CONVENTION.md` §3 `pain.*`,不要在本地重新判读。上下文不齐或有主观推测成分时,回退请求重新采集,**不臆测**。
 2. **四类根因分类(强制必填)**:从 1)报错信息、2)失败场景、3)调用分布、4)历史故障知识库四个维度交叉印证,落到 L1/L2/L3/L4 之一。若信号冲突,倾向保守(升级到更高级别)。特征清单与判读阈值一律以 rules.json 为准。
 3. **方案设计(ChangePlan)**:
