@@ -1,0 +1,39 @@
+{
+  "_doc": "V1.1.3 T05 · orchestrator 健康度表 + clarifier intake_state 平级状态总线打通",
+  "_priority": "P2",
+  "_risk_grade": "L2(subagent .md 修改 + 新文件 + state bus)",
+  "_source_borrow": "obra/superpowers@brainstorming @using-superpowers",
+  "_rationale": "V1.1.2 引入 skill-evolution-clarifier 写 proactivity/intake_state.md,但 orchestrator 健康度表只读 session-state.md,两条状态总线没打通。导致 intake_state 已经 approved 但 orchestrator 还以为 pending。",
+  "factory_kind": "refine",
+  "trigger_source": "v1.1.2_post_retro",
+  "skill_id_hint": "evolution-factory:orchestrator",
+  "subagent_prompt_changes": {
+    "files": [
+      ".claude/agents/skill-evolution-orchestrator.md",
+      ".claude/agents/skill-evolution-clarifier.md (新写,已有)"
+    ],
+    "rationale": "subagent .md 防漂移:必须经 factory 通道(pre_write_hook 允许新建,block 修改)。本任务走 special flow 通过 bus + installer 路径,不直接 Edit。"
+  },
+  "integration_points": [
+    "在 proactivity/ 下新增 proactivity/intake_health.json — orchestrator + clarifier 共享写读",
+    "session-state.md 现仍用,但新增一行 'intake_state_line: <from intake_health.json>'",
+    "orchestrator 每轮扫描 intake_state_line == 'task_create_pending' → 自动调 task_create.py"
+  ],
+  "scope_of_changes": [
+    ".claude/agents/skill-evolution-orchestrator.md §Pre-Intake HARD-GATE 末尾加 '同步 intake_health.json + 检查 task_create_pending 自动放行'",
+    ".claude/agents/skill-evolution-clarifier.md §How you work 第 4 步加 'intake_health.json 与 orchestrator 自动同步'",
+    ".workspaces/skill-evolution/proactivity/intake_health.json (new) — JSON 形态 version+last_update+intake_state+task_id"
+  ],
+  "acceptance_criteria": [
+    "intake_health.json 含 schema {version, last_update, intake_state, task_id, spec_path}",
+    "BORROW-AUDIT §7 第 5 条 [done]",
+    "intake_state=task_create_pending 时 orchestrator 调 task_create 自动成功"
+  ],
+  "test_plan": [
+    "python scripts/check_all.py --root .  → 20/20",
+    "echo 'simulate intake_state=approved' → 验证 orchestrator 不再拒绝 task_create",
+    "python test-runs/borrowed-discipline-evals/run.py  → 19/19"
+  ],
+  "rollback_strategy": "pre_write_hook v1.1.2 例外不变;tasks 文件本就是 append-only,直接 revert bus 即可",
+  "depends_on": ["T01"]
+}

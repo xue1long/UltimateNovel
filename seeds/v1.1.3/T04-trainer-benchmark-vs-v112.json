@@ -1,0 +1,59 @@
+{
+  "_doc": "V1.1.3 T04 · V1.1.1 trainer backend benchmark(确认 V1.1.2 借鉴未导致退化)",
+  "_priority": "P1",
+  "_risk_grade": "L1(benchmark only,无 schema 改)",
+  "_source_borrow": "obra/superpowers@verification-before-completion @test-driven-development",
+  "_rationale": "V1.1.2 加宽 pre_write_hook + 加 4 个 checker,需要验证 SkillOpt trainer backend 在 V1.1.2 下行为不退化:min_regression_suite_pass_rate ≥ 1.0 必须仍达成。",
+  "factory_kind": "skillopt_train",
+  "trigger_source": "v1.1.2_regression_check",
+  "skill_id_hint": "evolution-factory:trainer-bench",
+  "skillopt_config_ref": {
+    "config_path": "configs/bench-v1.1.1-vs-v1.1.2.yaml",
+    "backend": "azure_openai",
+    "training_params": {
+      "num_epochs": 4,
+      "train_size": 400,
+      "batch_size": 40,
+      "max_iterations": 16,
+      "min_improvement_pct": 1.0,
+      "min_regression_suite_pass_rate": 1.0,
+      "max_regression_suite_regressions": 0
+    },
+    "comparison_metrics": [
+      "best_skill_score",
+      "training_wall_clock_sec",
+      "api_cost_usd",
+      "regression_suite_pass_rate",
+      "borrowed_evals_pass_rate(新增)"
+    ]
+  },
+  "comparison_protocol": {
+    "baseline_run": {
+      "version": "v1.1.1",
+      "git_tag": "d3d6f46",
+      "metrics_csv": "bench-results/v1.1.1-train.csv"
+    },
+    "current_run": {
+      "version": "v1.1.2",
+      "git_tag": "v1.1.2",
+      "metrics_csv": "bench-results/v1.1.2-train.csv"
+    },
+    "diff_threshold": {
+      "score_delta_max": -0.02,
+      "wall_clock_delta_max": 0.10,
+      "borrowed_evals_must_stay": 19,
+      "regression_suite_must_stay": "100%"
+    }
+  },
+  "acceptance_criteria": [
+    "diff 在 threshold 内 → green;否则 red 触发 BORROW-AUDIT §7.4 标记回归",
+    "bench-results/v1.1.2-train.csv 归档到 scripts/__fixtures__/bench/",
+    "如果 red:回滚路径 = ADR-018 §rollback + 改 SkillOpt config"
+  ],
+  "test_plan": [
+    "python scripts/skillopt_runner.py --config configs/bench-v1.1.1-vs-v1.1.2.yaml  → exit 0",
+    "diff bench-results/v1.1.*-train.csv | column -t → 5 列全 ≤ threshold"
+  ],
+  "rollback_strategy": "red 时:仅回 trainer backend 的 advisory path——不影响 rules.json / subagent prompt",
+  "depends_on": ["T01"]
+}

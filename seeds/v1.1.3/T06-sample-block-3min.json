@@ -1,0 +1,10 @@
+{
+  "_doc": "V1.1.3 T06 — sample 3-min block,应通过 block_size_validate 校验",
+  "plan": {
+    "tasks": [
+      {"name": "init_module", "duration_min": 3, "depends_on": [], "file_path": "src/__init__.py"},
+      {"name": "add_helper", "duration_min": 4, "depends_on": ["init_module"], "file_path": "src/helper.py"}
+    ],
+    "success_criteria": "block_size ∈ [2, 5] 全部满足"
+  }
+}

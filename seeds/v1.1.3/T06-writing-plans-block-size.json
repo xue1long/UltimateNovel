@@ -1,0 +1,32 @@
+{
+  "_doc": "V1.1.3 T06 · writing-plans 块大小约束(2-5 分钟)接入 task_create.py",
+  "_priority": "P2",
+  "_risk_grade": "L1(script function 增强)",
+  "_source_borrow": "obra/superpowers@writing-plans",
+  "_rationale": "borrowed_map 列出 writing-plans 是半吸收——只记录入 skillsmith 待 follow-up。V1.1.3 把'块大小 2-5 分钟'作为 task_create.py plan 字段硬约束(tasks 拆得过粗或过细均不接)。",
+  "factory_kind": "refine",
+  "trigger_source": "v1.1.2_post_retro",
+  "skill_id_hint": "task_create_block_size",
+  "script_changes_target": {
+    "primary_file": "scripts/task_create.py",
+    "primary_function": "create_task(...)",
+    "addition": "如 context 含 plan.tasks 列表,校验每个 task {duration_min, depends_on, file_path},duration_min 必 ∈ [2, 5] 否则 RuntimeError('block_size_violation')"
+  },
+  "new_fields_in_context": [
+    "plan (object, 可选)",
+    "plan.tasks (array of {name, duration_min, depends_on, file_path})",
+    "plan.success_criteria (string, 可选)"
+  ],
+  "acceptance_criteria": [
+    "task_create.py 加 --block-size-validate flag(默认开)",
+    "duration_min < 2 或 > 5 → RuntimeError + 错误信息含具体违例 task",
+    "集成到 check_borrow_attribution + check_knowledge_base 报告(test-runs/)"
+  ],
+  "test_plan": [
+    "python scripts/task_create.py --skill-id task_create_block_size --context seeds/v1.1.3/T06-sample-block-2min.json  → FAIL",
+    "python scripts/task_create.py --skill-id task_create_block_size --context seeds/v1.1.3/T06-sample-block-3min.json  → PASS",
+    "python scripts/task_create.py --skill-id task_create_block_size --context seeds/v1.1.3/T06-sample-block-10min.json  → FAIL"
+  ],
+  "rollback_strategy": "rules.json 加 plan.block_size_validate = false 可一行回退;task_create.py 旧调用 100% 兼容(plan 字段是新加的可选)",
+  "depends_on": ["T01"]
+}

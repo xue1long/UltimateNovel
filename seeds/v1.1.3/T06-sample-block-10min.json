@@ -1,0 +1,8 @@
+{
+  "_doc": "V1.1.3 T06 — sample 10-min block(违反 5-min 上限),应 FAIL",
+  "plan": {
+    "tasks": [
+      {"name": "huge_change", "duration_min": 10, "depends_on": [], "file_path": "src/huge.py"}
+    ]
+  }
+}
