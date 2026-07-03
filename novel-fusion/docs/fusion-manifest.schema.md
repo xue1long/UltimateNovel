@@ -42,7 +42,9 @@ required: [schema_version, module_id, version, layer, purpose,
            quality_gates, tests, risk, audit]
 
 # lineage 单条约束
-lineage[].license.spdx_id: SPDX identifier
+lineage[].license.spdx_id: SPDX identifier | "UNKNOWN"(无 LICENSE 文件的项目用)
+lineage[].license.compatible: boolean(UNKNOWN 项目为 false;显式 SPDX 为 true 表示已审查)
+lineage[].license.commercial_license_obtained?: boolean(可选,默认 false;仅 AGPL-* 双重授权项目用)
 lineage[].reuse: enum[none | idea-only | snippet | full-file]
 lineage[].commit_sha: pattern ^[0-9a-f]{7,40}$
 
@@ -493,7 +495,10 @@ JSON Schema 能表达大多数约束，但以下需要外部 linter（沿用 `sc
 > `check_fusion_manifest.py` / `check_fusion_metadata.py` 均为父仓 skill-evolution-studio 脚本 — novel-fusion 框架不内置此检查器;需在 skill-evolution-studio 仓内运行。
 
 1. **`layer` ↔ `quality_gates` 耦合**:若 `layer == "L5"`,则 `dimensions` 必须包含至少 3 个 novelforge-agent 维度的 id;若 `layer == "L2"` 含 `foreshadow-progress`,evaluator 必须为 `"rule-linter"`。
-2. **`lineage.license.compatible` 硬规则**(新增,来自 `../license-audit.md`):若 `lineage[i].license.spdx_id ∈ {AGPL-*, GPL-3.0*, BSL-*}`,则 `lineage[i].reuse` **必须**为 `"none"` 或 `"idea-only"`;否则 manifest HARD-reject。
+2. **`lineage.license.compatible` 硬规则**(Q3 V1.2 修订,来自 `../license-audit.md`):三个 sub-rule 并存 ——
+   - **R3.a(顶层 license,旧行为保留)**:若 `license.spdx_id ∈ {AGPL-*, GPL-*, SSPL-*, BSL-*}`,则 `license.reuse` **必须**为 `"none"` 或 `"idea-only"`;否则 manifest HARD-reject。
+   - **R3.b(NEW · UNKNOWN-spdx 防漏)**:若 `lineage[i].license.spdx_id == "UNKNOWN"`(case-insensitive,**仅**针对无 LICENSE 文件的项目,如 Long-Novel-GPT / xt-webnovel-writing / autonovel)**且** `lineage[i].license.compatible != true`,则 `lineage[i].reuse` **必须**为 `"none"` 或 `"idea-only"`;否则 HARD-reject。
+   - **R3.c(NEW · AGPL+commercial 双重授权豁免)**:若 `lineage[i].license.spdx_id` 以 `"AGPL-"` 开头 **且** `lineage[i].license.commercial_license_obtained == true`,则 R3 对该 lineage 条目**不触发**(`reuse` 可为任意值)。`commercial_license_obtained` 为可选字段,缺省 = false;仅 NovelForge / AI-NWA 等 AGPL+commercial 双重授权项目在已购买商业授权时填写。
 3. **`dependencies.modules[].optional` vs `min_version`**:可选模块必须带 `"optional": true`;必选模块可省略字段(默认 false)。
 4. **`quality_gates.dimensions[].weight` 求和**:总和 ≈ 1.0 (±0.05 容差);L5 特定要求 8 维 novelforge 加权和 ≥ 0.8。
 5. **`audit.source_aggregate_hash` 重算**:auditor 独立计算 `sha256("\n".join(sorted(item.commit_sha for item in lineage)))`,不匹配则 reject。

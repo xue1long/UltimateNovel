@@ -16,13 +16,13 @@
 |---|---|
 | 来源声称规则数 | novelforge 15 + xt 25 + autonovel ~27 = **~67** |
 | 实际提取规则簇 | novelforge 15 + xt 25 + autonovel 27 = **67** |
-| 统一保留行数 | **59** (含 2 行 INFO 遥测) / **57** (剔除冗余) / 严格精简可压至 55(本表保留 59) |
-| 跨源合并规则 | 21 (3 源) + 14 (xt 独有) + 18 (autonovel 独有) |
-| 严重度分布 | **HARD 26 (44%) / SOFT 31 (53%) / INFO 2 (3%)** |
+| 统一保留行数 | **62** (含 2 行 INFO 遥测) / **60** (剔除冗余) / 严格精简可压至 58(本表保留 62) |
+| 跨源合并规则 | 21 (3 源) + 14 (xt 独有) + 18 (autonovel 独有) + 3 (V1.3 新增) |
+| 严重度分布 | **HARD 26 (42%) / SOFT 34 (55%) / INFO 2 (3%)** |
 | 类别数 | 8 (vocabulary.slop / pacing.rhythm / structure.cliché / dialogue.formulaic / metaphor.overuse / emotion.show-vs-tell / world.flatness / character.soullessness) |
 | **3 源重叠最强领域** | show-vs-tell / 节奏 / 词汇 slop |
 | **xt 独有最强领域** | 世界/角色/情节 metalevel(M/N/O/D-2/D-3/E-扩展/Q) |
-| 覆盖率缺口 | 10 项(详见 §5) |
+| 覆盖率缺口 | 7 项(详见 §5,3 项 V1.3 W2 已闭合) |
 
 ---
 
@@ -72,7 +72,7 @@
 | `opening-no-hook` | pacing.rhythm | 章首缺刺点,连续 ≥ 4 段无冲突/意外 | 首 200 字符无"人物关系/动作/物体"意外组合 | xt |
 | `metaleak-narrator` | structure.cliché | 元叙事泄漏:"上一章", "本节", "读者" 出现在正文内 | `\b(上一章\|本节\|读者\|上一节)\b` | xt |
 
-### 2.2 SOFT 严重度(31 条,~53%)
+### 2.2 SOFT 严重度(34 条,~55%)
 
 | unified_id | category | 规则 | 触发器 | 阈值 | source_catalogs |
 |---|---|---|---|---|---|
@@ -107,6 +107,9 @@
 | `near-duplicate-paragraphs` | structure.cliché | 两段轻度改写说同一事 | `max_paragraph_similarity >= 0.88` | 检测后警告 | xt, autonovel |
 | `scene-type-mirror` | pacing.rhythm | 连续章用相同场景类型/节拍结构 | 5 章滚动 hash 命中 ≥ 3 | 检测后警告 | xt |
 | `dialogue-function-overload` | character.soullessness | 对白在角色间可互换(对换无变化) | 两个角色对白 lexical 重叠 > 0.7 | 检测后警告 | xt, autonovel |
+| `pronoun-consistency` | character.soullessness | 角色代词不一致:同一角色在同章内出现 ≥2 次代词变化(他→她 / she→he / 复数→单数),尤其易发于 zh→en 回译或上下文窗口重置后 | 同章代词一致性 regex `pronoun_count(char_id) <= 1` | ≤1 切换/章 | novel-fusion V1.3 §5 |
+| `pov.no-mid-chapter-switch` | structure.cliché | POV 中途切换无场景分隔:第一/三人称在段落级(<200 字)直接互换,无 `***` / 场景断行 | 段落级 POV 检测 regex | 0 切换/章 | novel-fusion V1.3 §5 |
+| `narrative.moral-ambiguity-required` | character.soullessness | 高潮章(章末 hook_score ≥ 8)必须包含真实道德模糊度:不能全部角色"为大局牺牲""放下执念"等 happy ending,AI 倾向回避真实代价 | regex 反例 + LLM-judge 二审 | 高潮章 100% 必须 | novel-fusion V1.3 §5 |
 
 > 注:`paragraph-length-uniformity` / `quality-curve-too-stable` / `subject-monotony` / `reaction-package` / `emotion-label-tell` / `sensory-emotion-cliches` / `definition-parade` / `hedge-parade` / `transition-word-addiction` / `scene-summary-imbalance` / `stability-trap` / `near-duplicate-paragraphs` / `scene-type-mirror` / `dialogue-function-overload` 这些 SOFT 规则同时起到告警/降级作用,触发后由 L3 workflow 决定是 LLM-judge 复核还是直接 L5 reject。
 
@@ -217,12 +220,12 @@
 ## §4 严重度分布
 
 ```
-HARD: 26 规则 (44%)   ← 自动 reject,触发 Reviser
-SOFT: 31 规则 (53%)   ← 触发告警 + Reviser;超阈值才 reject
+HARD: 26 规则 (42%)   ← 自动 reject,触发 Reviser
+SOFT: 34 规则 (55%)   ← 触发告警 + Reviser;超阈值才 reject
 INFO:  2 规则 (3%)    ← 仅遥测,不参与 reject
 ---
-总计: 59 行 (含 INFO)
-严格精简: 57 行 (合并 stability-trap + dialogue-function-overload,剔除 INFO)
+总计: 62 行 (含 INFO)
+严格精简: 60 行 (合并 stability-trap + dialogue-function-overload,剔除 INFO)
 ```
 
 ---
@@ -243,6 +246,21 @@ INFO:  2 规则 (3%)    ← 仅遥测,不参与 reject
 10. **`style.voice-drift-check`** — 长连载中(> 30 章)即使有 style-guide 也会有声纹漂移;xt L 提到指纹匹配但只是元规则
 
 **建议**:novel-fusion V1.3 Phase 1 内补这 10 条,作为 `quality-gate-8dim` 的 v2 扩展。
+
+### §5.1 已纳入 V1.3 Phase 1 W2 的 3 条覆盖缺口 `[V1.3 W2 DONE]`
+
+以下 3 条由 V1.2 决策圈投票 Q5=partial 通过,作为 Phase 1 W2 critical path 优先落地:
+
+| 缺口 id | unified_id | category | severity | 触发器 | 阈值 | 落地位置 |
+|---|---|---|---|---|---|---|
+| 1 | `pronoun-consistency` | character.soullessness | SOFT | 同章代词一致性 regex `pronoun_count(char_id) <= 1` | ≤1 切换/章 | §2.2 SOFT |
+| 3 | `pov.no-mid-chapter-switch` | structure.cliché | SOFT | 段落级 POV 检测 regex | 0 切换/章 | §2.2 SOFT |
+| 6 | `narrative.moral-ambiguity-required` | character.soullessness | SOFT | regex 反例 + LLM-judge 二审 | 高潮章 100% 必须 | §2.2 SOFT |
+
+**判定理由**:
+- 三条均归 SOFT 而非 HARD:阈值边界温和,可由 LLM-judge 二审缓冲,避免误杀;
+- 优先级 (1)(3)(6) 对应 §5 列表第 1/3/6 项,即"P0 真实质量"组 — 真错(代词错乱)、真丑(视角跳脱)、真空(无道德重量),三者构成 AI-tell 的最显眼三症;
+- 剩余 7 项 (§5 #2/4/5/7/8/9/10) 列入 V1.3 W3+ backlog,见 §9。
 
 ---
 
@@ -322,12 +340,12 @@ INFO:  2 规则 (3%)    ← 仅遥测,不参与 reject
     "novel_fusion": {
       "ai_tic_caps": {
         "hard_rules_count": 26,
-        "soft_rules_count": 31,
+        "soft_rules_count": 34,
         "info_rules_count": 2,
         "min_pass_rate_for_clean": 0.875,
         "max_revise_rounds": 3,
         "rule_table_source": "../ai-tic-unified-rule-table.md",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "last_updated": "2026-07-03"
       },
       "category_weights": {

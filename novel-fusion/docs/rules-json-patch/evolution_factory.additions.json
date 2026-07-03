@@ -26,7 +26,7 @@
     "status": "awaiting_v12_decision_circle",
     "ai_tic_caps": {
       "hard_rules_count": 26,
-      "soft_rules_count": 31,
+      "soft_rules_count": 34,
       "info_rules_count": 2,
       "min_pass_rate_for_clean": 0.875,
       "max_revise_rounds": 3,

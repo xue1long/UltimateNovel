@@ -137,3 +137,70 @@ def test_rules_path_unknown_top_level_returns_exit_6(tmp_path: Path) -> None:
     ]
     _write_pkg(tmp_path, "pkg", m)
     assert _run_checker(tmp_path) == 6
+
+
+def test_unknown_spdx_with_snippet_rejected(tmp_path: Path) -> None:
+    """R3.b:lineage[].license.spdx_id="UNKNOWN" + compatible=false + reuse="snippet"
+    → 无 LICENSE 文件项目若声明 snippet 复用 → HARD-reject → 退出码 4。"""
+    m = _minimal_valid_manifest("pkg")
+    m["lineage"] = [
+        {
+            "skill_id": "long-novel-gpt",
+            "commit_sha": "<stub>",
+            "layer": "L2",
+            "license": {
+                "spdx_id": "UNKNOWN",
+                "evidence_path": "README.md",
+                "compatible": False,
+            },
+            "reuse": "snippet",
+            "notes": "无 LICENSE:snippet 复用应被 R3.b 拦截",
+        },
+    ]
+    _write_pkg(tmp_path, "pkg", m)
+    assert _run_checker(tmp_path) == 4
+
+
+def test_unknown_spdx_with_idea_only_passes(tmp_path: Path) -> None:
+    """R3.b:lineage[].license.spdx_id="UNKNOWN" + compatible=false + reuse="idea-only"
+    → 合法的 idea-only 复用 → 通过 → 退出码 0。"""
+    m = _minimal_valid_manifest("pkg")
+    m["lineage"] = [
+        {
+            "skill_id": "xt-webnovel-writing",
+            "commit_sha": "<stub>",
+            "layer": "L5",
+            "license": {
+                "spdx_id": "unknown",  # case-insensitive 测试
+                "evidence_path": "README.md",
+                "compatible": False,
+            },
+            "reuse": "idea-only",
+            "notes": "无 LICENSE:仅借鉴 25 条款规则结构,idea-only 合规",
+        },
+    ]
+    _write_pkg(tmp_path, "pkg", m)
+    assert _run_checker(tmp_path) == 0
+
+
+def test_agpl_with_commercial_license_passes(tmp_path: Path) -> None:
+    """R3.c:lineage[].license.spdx_id="AGPL-3.0-only" + commercial_license_obtained=true
+    + reuse="full-file" → 双重授权项目付费复用 → 豁免 R3 → 退出码 0。"""
+    m = _minimal_valid_manifest("pkg")
+    m["lineage"] = [
+        {
+            "skill_id": "novelforge-agent",
+            "commit_sha": "<stub>",
+            "layer": "L1",
+            "license": {
+                "spdx_id": "AGPL-3.0-only",
+                "evidence_path": "LICENSE",
+                "compatible": False,
+                "commercial_license_obtained": True,
+            },
+            "reuse": "full-file",
+            "notes": "AGPL+commercial:已购买商业授权,full-file 复用合规",
+        },
+    ]
+    _write_pkg(tmp_path, "pkg", m)
+    assert _run_checker(tmp_path) == 0

@@ -258,18 +258,64 @@ def _check_layer_qg_coupling(manifest: dict) -> list[str]:
 
 
 def _check_license_compatible(manifest: dict) -> list[str]:
-    """R3:copyleft 协议必须 reuse ∈ {none, idea-only}。"""
+    """R3:copyleft 协议必须 reuse ∈ {none, idea-only}。
+
+    三个 sub-rule(同源报错):
+    - R3.a(顶层 license)∶ spdx_id ∈ {AGPL, GPL, SSPL, BSL} → reuse 必须 ∈ {none, idea-only}。
+    - R3.b(lineage[].license)∶ spdx_id == "UNKNOWN"(case-insensitive)
+      且 license.compatible != true → reuse 必须 ∈ {none, idea-only}。
+      防 UNKNOWN-spdx 项目(Long-Novel-GPT / xt-webnovel-writing / autonovel)
+      的 snippet 复用被静默放行。
+    - R3.c(lineage[].license)∶ spdx_id 以 "AGPL-" 开头
+      且 license.commercial_license_obtained == true → 豁免(R3 不触发)。
+      允许 NovelForge / AI-NWA 等 AGPL+commercial 双重授权项目付费复用。
+    """
+    errs: list[str] = []
+
+    # R3.a:顶层 license copyleft 检查(沿用原 R3 行为)
     license_info = manifest.get("license", {})
     spdx_id = license_info.get("spdx_id", "")
     reuse = license_info.get("reuse", "")
-
     is_copyleft = any(spdx_id.startswith(p) for p in COPYLEFT_SPDX_PREFIXES)
     if is_copyleft and reuse not in COMPATIBLE_REUSE_MODES:
-        return [
+        errs.append(
             f"license.spdx_id={spdx_id!r} 属 copyleft,但 reuse={reuse!r} "
             f"不在 {{none, idea-only}} 内"
-        ]
-    return []
+        )
+
+    # R3.b / R3.c:lineage[].license 逐条校验
+    lineage = manifest.get("lineage", [])
+    if isinstance(lineage, list):
+        for idx, item in enumerate(lineage):
+            if not isinstance(item, dict):
+                continue
+            item_license = item.get("license")
+            if not isinstance(item_license, dict):
+                continue
+            item_spdx_raw = item_license.get("spdx_id", "")
+            if not isinstance(item_spdx_raw, str) or not item_spdx_raw:
+                continue
+            item_spdx_upper = item_spdx_raw.upper()
+            item_reuse = item.get("reuse", "")
+            compatible = item_license.get("compatible", None)
+            commercial_obtained = item_license.get(
+                "commercial_license_obtained", False
+            )
+
+            # R3.c:AGPL-* + commercial_license_obtained → 豁免
+            if item_spdx_upper.startswith("AGPL-") and commercial_obtained is True:
+                continue
+
+            # R3.b:UNKNOWN spdx + compatible != true → 必须 {none, idea-only}
+            if item_spdx_upper == "UNKNOWN" and compatible is not True:
+                if item_reuse not in COMPATIBLE_REUSE_MODES:
+                    errs.append(
+                        f"lineage[{idx}].license.spdx_id={item_spdx_raw!r} "
+                        f"(无 LICENSE)且 compatible={compatible!r} != true,"
+                        f"但 reuse={item_reuse!r} 不在 {{none, idea-only}} 内"
+                    )
+
+    return errs
 
 
 def _check_deps_version_resolved(manifest: dict) -> list[str]:
