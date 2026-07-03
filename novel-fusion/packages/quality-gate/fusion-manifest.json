@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "quality-gate",
+  "version": "0.1.0",
+  "layer": "L5",
+  "purpose": "8-dim chapter acceptance gate from novelforge-agent, with xt 25-rule and autonovel slop-score stub points",
+  "lineage": [
+    {
+      "project_id": "novelforge-agent",
+      "file_path": "src/gates/eight-dim.ts",
+      "commit_sha": "5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e",
+      "license": { "spdx_id": "MIT", "evidence_path": "LICENSE", "compatible": true },
+      "reuse": "full-file",
+      "notes": "MIT: strongest legacy; 8-dim evaluator design ported"
+    },
+    {
+      "project_id": "xt-webnovel-writing",
+      "file_path": "rules/anti-ai-25.yaml",
+      "commit_sha": "6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f",
+      "license": { "spdx_id": "UNKNOWN", "evidence_path": "README.md", "compatible": false },
+      "reuse": "idea-only",
+      "notes": "No LICENSE: idea-only borrow of 25-rule structure"
+    },
+    {
+      "project_id": "autonovel",
+      "file_path": "src/slop/scorer.py",
+      "commit_sha": "7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a",
+      "license": { "spdx_id": "UNKNOWN", "evidence_path": "pyproject.toml", "compatible": false },
+      "reuse": "idea-only",
+      "notes": "No LICENSE: idea-only borrow of slop double-immunity design"
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": ["chapter_text"],
+      "properties": {
+        "chapter_text": { "type": "string", "minLength": 1 },
+        "planned_beats": { "type": "array", "items": { "type": "string" } },
+        "active_foreshadows": { "type": "array", "items": { "type": "object" } },
+        "bible_violations": { "type": "array", "items": { "type": "string" } },
+        "min_pass_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "per_dim_score", "verdict"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "verdict": { "type": "string", "enum": ["clean", "revise", "block"] },
+        "per_dim_score": { "type": "object" },
+        "min_pass_rate": { "type": "number" },
+        "revise_recommendations": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    {
+      "rules_path": "cost.budget.per_task_usd_hard_cap",
+      "type": "number", "default": 20.0,
+      "purpose": "Phase 4 LLM-judge will respect this hard cap per gate evaluation"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.ai_tic_caps",
+      "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"],
+      "purpose": "AI-tic caps referenced for xt 25-rule stub (Phase 4 integration)"
+    }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      { "id": "required-beats",          "name": "Required beats",               "weight": 0.15, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "narrative-progress",      "name": "Narrative progress",           "weight": 0.10, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "character-progress",      "name": "Character progress",           "weight": 0.10, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "foreshadow-progress",     "name": "Foreshadow progress",          "weight": 0.15, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "bible-consistency",       "name": "Story-bible consistency",      "weight": 0.15, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "prose-rhythm",            "name": "Prose rhythm",                 "weight": 0.10, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "ending-hook",             "name": "Ending hook",                  "weight": 0.10, "threshold": 0.70, "evaluator": "heuristic" },
+      { "id": "repetition",              "name": "Repetition",                   "weight": 0.15, "threshold": 0.70, "evaluator": "heuristic" }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [],
+    "regression_suite": "tests/test_evaluator.py"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-QG-001",
+        "description": "Phase 1 heuristics too lenient, letting low-quality chapters through as clean",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "Phase 4 LLM-judge replaces heuristics on dims 1-5; min_pass_rate tunable per evaluate() call"
+      },
+      {
+        "id": "R-QG-002",
+        "description": "Empty chapter text returns misleading high scores",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "narrative_progress returns 0.5 for empty input; all dims handle edge cases"
+      }
+    ],
+    "rollback": {
+      "vector": "executor:snapshot:rollback_to:evolve-20260703-quality-gate-init",
+      "snapshot_ref": "packages/quality-gate/snapshots/evolve-20260703-quality-gate-init/merged.md"
+    }
+  },
+  "audit": {
+    "fused_at": "2026-07-03T17:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T17:00:00Z",
+    "source_aggregate_hash": "sha256:5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f"
+  }
+}

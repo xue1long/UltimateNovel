@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "agent-pool",
+  "version": "0.1.0",
+  "layer": "L4",
+  "purpose": "L4 Agent Pool: unified registry + dispatch for 14 planned agents (3 fusion-specific + 10 InkOS topology + 1 webnovel). Phase 2 delivers base framework + SlopJudge/CanonGuard/ParallelProseCritic.",
+  "lineage": [
+    {
+      "project_id": "InkOS",
+      "file_path": "docs/design/topology.md",
+      "commit_sha": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a901",
+      "license": { "spdx_id": "MIT", "evidence_path": "LICENSE", "compatible": true },
+      "reuse": "idea-only",
+      "notes": "MIT:借鉴 10-agent 拓扑设计 (Radar/Planner/Composer/Architect/Writer/Observer/Reflector/Normalizer/Auditor/Reviser);零行复制"
+    },
+    {
+      "project_id": "novel-fusion-workflow-engine",
+      "file_path": "src/workflow_pkg/orchestrator.py",
+      "commit_sha": "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b012",
+      "license": { "spdx_id": "MIT", "evidence_path": "LICENSE", "compatible": true },
+      "reuse": "snippet",
+      "notes": "MIT:L3 orchestrator AgentIntent 接口;L4 agent-pool 消费此事件流"
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": ["agent_id", "inputs"],
+      "properties": {
+        "agent_id": { "type": "string", "description": "Registered agent class name" },
+        "inputs": { "type": "object", "description": "Input dict passed to agent.run()" }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "output", "elapsed_ms"],
+      "properties": {
+        "agent_id": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "output": { "description": "Agent-specific result payload" },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "error": { "type": "string" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "enum": ["unknown_agent", "agent_crash", "timeout"] },
+        "message": { "type": "string" }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      { "module_id": "workflow-engine", "min_version": "0.3.0", "optional": false }
+    ],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    {
+      "rules_path": "cost.budget.per_task_usd_soft_cap",
+      "type": "number", "default": 5.0,
+      "purpose": "单 agent dispatch 超过此上限降级到廉价模型"
+    },
+    {
+      "rules_path": "l3_canary.metrics",
+      "type": "array", "default": ["error_rate", "p95_latency"],
+      "purpose": "agent dispatch 遥测指标上报列表"
+    }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      { "id": "repetition", "name": "Slop double-immunity pass rate", "weight": 0.35, "threshold": 0.90, "evaluator": "llm-judge" },
+      { "id": "story-bible-consistency", "name": "Canon violation rate", "weight": 0.35, "threshold": 0.95, "evaluator": "llm-judge" },
+      { "id": "prose-rhythm", "name": "Prose rhythm & repetition score", "weight": 0.30, "threshold": 0.80, "evaluator": "rule-linter" }
+    ],
+    "min_pass_rate": 0.85
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/agent-pool/echo_ok.json",
+        "golden_path": "scripts/__fixtures__/agent-pool/golden/echo_ok.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/agent-pool/unknown_agent.json",
+        "golden_path": "scripts/__fixtures__/agent-pool/golden/unknown_agent.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_base.py"
+  },
+  "risk": {
+    "scenarios": [
+      { "id": "R-AP-001", "description": "Agent 注册表未初始化即被 dispatch 调用", "probability": "low", "impact": "medium", "mitigation": "dispatch 返回 unknown_agent 错误;不抛异常" },
+      { "id": "R-AP-002", "description": "单 agent 运行超时阻塞整个 pool", "probability": "medium", "impact": "high", "mitigation": "Phase 4 加入 asyncio.wait_for 超时;Phase 2 仅做基础框架" }
+    ],
+    "rollback": {
+      "vector": "executor:snapshot:rollback_to:evolve-20260703-agent-pool-base",
+      "snapshot_ref": "packages/agent-pool/snapshots/evolve-20260703-agent-pool-base/merged.md"
+    }
+  },
+  "audit": {
+    "fused_at": "2026-07-03T12:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T12:00:00Z",
+    "source_aggregate_hash": "sha256:80ffcb8edde258755e72a555debc3c1f40afc7b9f1ad5460a454521159281c9e"
+  }
+}

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-quality-gate"
+version = "0.1.0"
+description = "L5 Quality Gate — AI-tic 62-rule integration (novel-fusion Phase 1 W2)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "quality-gate", "ai-tic", "phase-1"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["quality_gate*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra -q"

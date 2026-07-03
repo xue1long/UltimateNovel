@@ -11,7 +11,7 @@
 | Coverage | Phase 1 + Phase 2 + Phase 3 (12 weeks total) |
 | Supersedes | ADR-0002 §1-§9 (Phase 1 detail); rolls them into a unified 12-week plan |
 | Related | ADR-0001 (architecture), ADR-0002 (Phase 1 detail), `decision-result.md` §2 (resolution), `task.json` (`phase_1_action_items`) |
-| Deferred | Phase 4-5 (Web/Single-binary/Electron/Skill-MCP multi-form delivery + Publishing Pipeline); trigger conditions in §10 |
+| Deferred | Phase 4-5 (Web/Single-binary/Electron/Skill-MCP multi-form delivery + Publishing Pipeline); trigger conditions in §11 |
 
 > This ADR is the post-vote master plan. It composes ADR-0001 (8-layer architecture) + ADR-0002 (Phase 1 detail) into a single 12-week roadmap, adds Phase 2 (L4 Agent Pool + L5 Quality Gate) and Phase 3 (L6 Editor + 4 observability artifacts + hook system) for the first time, and codifies the W4 checkpoint + rollback protocol that every phase must clear before the next phase can start.
 
@@ -158,7 +158,7 @@ All 3 rules land in `ai-tic-unified-rule-table.md` v1.1 (62 rows total, 27 HARD 
 | 13 checked_rules | ALL PASS (逐条 fixture 验证) | Block Phase 2; analyzer root-cause |
 | Zero regression on Phase 0 baseline | parent-repo `core_body` byte-difference == 0 | Auditor HARD-reject; immediate rollback |
 | Monitor first 日报 | 4 埋点全部 baselined (`patch_apply_latency_ms` / `check_all_pass_rate` / `manifest_schema_violation_count` / `ai_tic_match_rate` all have ≥ 1 data point) | Monitor escalate; Phase 2 deferred until baseline 稳态 |
-| Q3 / Q5 / Q6 cross-cutting | Q3 fix landed; Q5 3 规则 landed; Q6 lorebook note archived | Each gap becomes an explicit blocker in §11 action item matrix |
+| Q3 / Q5 / Q6 cross-cutting | Q3 fix landed; Q5 3 规则 landed; Q6 lorebook note archived | Each gap becomes an explicit blocker in §12 action item matrix |
 
 #### 3.5.1 W2 progress update (measured 2026-07-03)
 
@@ -196,14 +196,77 @@ brackets are the targets; do not commit them as actuals.
 | Phase 0 `core_body` byte-diff | 0 (Auditor HARD-gate) | **0 (unchanged)** — no writes outside `packages/`, `scripts/`, `tests/` | auditor |
 
 > **W4 escalation rule.** If any of the **PENDING** rows above remain PENDING
-> by the end of Phase 1 W4, the orchestrator triggers a 1-week review per §9
+> by the end of Phase 1 W4, the orchestrator triggers a 1-week review per §10
 > rollback procedure L1 (within-phase). Do not interpret PENDING as PASS;
 > if a number cannot be measured, that is itself a blocker to escalate, not
 > a pass.
 
 ---
 
-## §4 Phase 2 — L4 Agent Pool + L5 Quality Gate (4 weeks)
+## §4 Phase 2 — L4 Agent Pool + L5 Quality Gate (Week 5, in progress)
+
+### 4.1 Status: IN PROGRESS
+
+Phase 2 kicked off after Phase 1 W3 PASS (189 pytest + 20/20 check_all).
+
+### 4.2 L4 Agent Pool
+
+Package: `packages/agent-pool/` (7 files)
+
+| Component | Status | Tests |
+|---|---|---|
+| base.py (Agent ABC, registry, dispatch) | Implemented | 8/8 |
+| slop_judge.py (mechanical regex + LLM-judge) | Implemented | 3/3 |
+| canon_guard.py (bible consistency) | Implemented | 4/4 |
+| parallel_prose_critic.py (3-dim tribunal) | Implemented | 4/4 |
+| 10 InkOS topology agents | DEFERRED (Phase 4) | — |
+| ThemeAgent (oh-story-claudecode) | DEFERRED (Phase 4) | — |
+
+### 4.3 L5 Quality Gate
+
+Package: `packages/quality-gate/` (8 files)
+
+| Component | Status | Tests |
+|---|---|---|
+| evaluator.py (8-dim evaluation) | Implemented | 30/30 |
+| ai_tic_integration.py (62-rule pipeline) | Implemented | 15/15 |
+| LLM-judge (dims 1-5) | DEFERRED (Phase 4) | — |
+
+### 4.4 Phase 2 W5 Measured Numbers
+
+| Metric | Value |
+|---|---|
+| L1 Provider tests | 30/30 |
+| L2 Memory tests | 61/61 |
+| L3 Workflow Engine tests | 68/68 |
+| AI-tic rules tests | 16/16 |
+| Checker tests | 8/8 |
+| **L4 Agent Pool tests (NEW)** | **19/19** |
+| **L5 Quality Gate tests (NEW)** | **45/45** |
+| Integration tests | 6/6 |
+| **TOTAL pytest** | **253/253** |
+| check_all.py (parent repo) | 20/20 |
+| L6 Markdown backend | pending |
+| Integration L4+L5+L1-L3 | pending |
+
+### 4.5 Next: W6-W8
+
+- L6 Markdown-only backend
+- Full-stack integration test (L1-L5)
+- 4 observability artifacts wiring
+- 4 hooks (session-start/pre-compact/pre-write/guard-outline-before-prose)
+- W8 checkpoint: ≥300 pytest + all packages integrated
+
+### 4.6 Phase 3 Preview (Week 9-12, per ADR-0003 §6)
+
+- Tiptap rich-text editor
+- DOCX + Word comments backend
+- 4 observability artifacts end-to-end
+- Hook system integration tests
+
+---
+
+## §5 Phase 2 — L4 Agent Pool + L5 Quality Gate (4 weeks)
 
 ### 4.1 Week-by-week
 
@@ -301,7 +364,7 @@ human_review_packet
 
 ---
 
-## §5 Phase 3 — L6 Editor + 4 observability artifacts + hooks (4 weeks)
+## §6 Phase 3 — L6 Editor + 4 observability artifacts + hooks (4 weeks)
 
 ### 5.1 Week-by-week
 
@@ -389,7 +452,7 @@ Hook registration 通过 `hooks.register(event, callback)`; 用户可 override d
 
 ---
 
-## §6 Cross-cutting Concerns
+## §7 Cross-cutting Concerns
 
 ### 6.1 Q3 checker rule additions (apply Phase 1 W1, validate W4)
 
@@ -435,7 +498,7 @@ auditor 标记 sibling skill 注册痕迹 + core_body 哈希隔离证明:
 
 ---
 
-## §7 Risk Register (top 5)
+## §8 Risk Register (top 5)
 
 | # | Risk | Probability | Impact | Source | Mitigation |
 |---|---|---|---|---|---|
@@ -447,7 +510,7 @@ auditor 标记 sibling skill 注册痕迹 + core_body 哈希隔离证明:
 
 ---
 
-## §8 W4 Checkpoint Template (used every phase)
+## §9 W4 Checkpoint Template (used every phase)
 
 ```
 Week 4 checkpoint: Phase [N]
@@ -466,7 +529,7 @@ Week 4 checkpoint: Phase [N]
 
 ---
 
-## §9 Rollback Procedures (4 levels)
+## §10 Rollback Procedures (4 levels)
 
 | Level | Trigger | Action | Owner | Source |
 |---|---|---|---|---|
@@ -479,7 +542,7 @@ Week 4 checkpoint: Phase [N]
 
 ---
 
-## §10 Phase 4-5 Resume Conditions (deferred)
+## §11 Phase 4-5 Resume Conditions (deferred)
 
 Trigger conditions for Phase 4-5 start (per `decision-result.md` §2.4 + `task.json` `phase_4_5_trigger`):
 
@@ -496,7 +559,7 @@ Phase 4-5 启动前必须新开 1 个 V1.6 decision 投票 (path B 的 path forw
 
 ---
 
-## §11 Action Item Matrix (from decision-result.md §2 + task.json `phase_1_action_items`)
+## §12 Action Item Matrix (from decision-result.md §2 + task.json `phase_1_action_items`)
 
 | # | Action | Owner | Deadline | Phase | Source |
 |---|---|---|---|---|---|
@@ -512,25 +575,25 @@ Phase 4-5 启动前必须新开 1 个 V1.6 decision 投票 (path B 的 path forw
 | 10 | auditor 标记 sibling 注册痕迹 + core_body 哈希隔离证明 | auditor | Phase 1 W4 | Phase 1 | `task.json` `phase_1_action_items` #9 |
 | 11 | analyzer 跑 regression suite 验证 Phase 0 baseline 不退化 | analyzer | every W4 | all phases | `task.json` `phase_1_action_items` #10 |
 | 12 | Q5 3 缺口规则接入 ai-tic v1.1 + rules.json patch | executor | Phase 1 W2 | Phase 1 | `decision-result.md` §3 #6 |
-| 13 | L4 agent pool 14 agent 实施 | executor | Phase 2 W5-W8 | Phase 2 | ADR-0003 §4.1 |
-| 14 | L5 quality gate 8-dim + AI-tic 集成 | executor | Phase 2 W7-W8 | Phase 2 | ADR-0003 §4.3 |
-| 15 | L6 editor 3 backend (markdown / tiptap / docx) | executor | Phase 3 W9-W10 | Phase 3 | ADR-0003 §5.1 |
-| 16 | 4 observability artifact 实施 | executor | Phase 3 W11 | Phase 3 | ADR-0003 §5.3 |
-| 17 | 4 hook event 实施 | executor | Phase 3 W12 | Phase 3 | ADR-0003 §5.4 |
+| 13 | L4 agent pool 14 agent 实施 | executor | Phase 2 W5-W8 | Phase 2 | ADR-0003 §5.1 |
+| 14 | L5 quality gate 8-dim + AI-tic 集成 | executor | Phase 2 W7-W8 | Phase 2 | ADR-0003 §5.3 |
+| 15 | L6 editor 3 backend (markdown / tiptap / docx) | executor | Phase 3 W9-W10 | Phase 3 | ADR-0003 §6.1 |
+| 16 | 4 observability artifact 实施 | executor | Phase 3 W11 | Phase 3 | ADR-0003 §6.3 |
+| 17 | 4 hook event 实施 | executor | Phase 3 W12 | Phase 3 | ADR-0003 §6.4 |
 | 18 | Q5 remaining 7 缺口 review | analyzer | Phase 1-3 W4 | Phase 1-3 | `task.json` `phase_4_5_trigger` |
 | 19 | Q2 商业授权谈判 (owner 预算) | owner | Phase 4 启动前 | Phase 4 | `license-audit.md` §6 #1 |
 | 20 | Phase 4-5 启动前 V1.6 decision 投票 | orchestrator | Phase 1-3 W4 +6 周 | Phase 4 | `task.json` `phase_4_5_trigger` |
 
 ---
 
-## §12 References
+## §13 References
 
 | Reference | Path | Role |
 |---|---|---|
 | ADR-0001 (architecture) | `novel-fusion/docs/adr/0001-novel-fusion-architecture.md` | 8 层栈 + 4 适配面 + 22 项目骨架完整度 + 拒绝清单 + LICENSE 风险 |
 | ADR-0002 (Phase 1 detail) | `novel-fusion/docs/adr/0002-novel-fusion-phase1-implementation.md` | L1/L2/L3 包结构 + Provider 协议 + 5 类存储 + 11-state 适配 + 13 checked_rules |
 | 主设计 | `novel-fusion/docs/novel-fusion-design.md` | 22 项目画像 + 8 层栈 + 4 适配面 + 5 阶段路线图 (本 ADR 路径 B subset) |
-| 竞争分析 | `novel-fusion/docs/competitive-analysis.md` §3 | 5 真正缺口 (neuro-book / theme_agent / static+worldline / obsidian-bridge / scheduler.py) + 4 伪缺口; Phase 3 吸收 neuro-book (§5.1 W9) |
+| 竞争分析 | `novel-fusion/docs/competitive-analysis.md` §3 | 5 真正缺口 (neuro-book / theme_agent / static+worldline / obsidian-bridge / scheduler.py) + 4 伪缺口; Phase 3 吸收 neuro-book (§6.1 W9) |
 | AI-tic 规则表 | `novel-fusion/docs/ai-tic-unified-rule-table.md` | 59 行 (26 HARD / 31 SOFT / 2 INFO) → v1.1 62 行 (+3 SOFT Q5); §5 覆盖缺口 10 项 |
 | Manifest Schema | `novel-fusion/docs/fusion-manifest.schema.md` | 13 必填 + 10 校验 + 3 实例 (llm-adapter / quality-gate-8dim / foreshadow-ledger); §7 规则 #2 (LICENSE hard-reject) |
 | LICENSE 审计 | `novel-fusion/docs/license-audit.md` | 22 项目分类; 12 HIGH (含 7 AGPL + 1 GPL-3.0 + 1 BSL-1.1 + 3 无 LICENSE); §3 处置矩阵 |
@@ -546,4 +609,4 @@ Phase 4-5 启动前必须新开 1 个 V1.6 decision 投票 (path B 的 path forw
 
 ---
 
-> **作者注**: 本 ADR 是 V1.2 决策圈 path B 通过后的 master plan, 12 周 (Phase 1-3) 投入 1 lead + 2-3 IC. 所有阈值从父仓 `.claude/rules.json` 注入 (cost.budget.*, pain.failure_rate_threshold, evolution_factory.novel_fusion.ai_tic_caps), 严禁硬编码. 13 条 checked_rules 必须在每个 phase W4 全部 PASS, 否则触发 §9 rollback procedures. Phase 4-5 启动条件详见 §10. 任何 phase W4 FAIL 累积 ≥ 2, 触发 L3 catastrophic rollback. ADR-0001 + ADR-0002 + 本 ADR 三者构成本期 novel-fusion 决策档案; Phase 4-5 启动前必须新开 V1.6 决策圈投票.
+> **作者注**: 本 ADR 是 V1.2 决策圈 path B 通过后的 master plan, 12 周 (Phase 1-3) 投入 1 lead + 2-3 IC. 所有阈值从父仓 `.claude/rules.json` 注入 (cost.budget.*, pain.failure_rate_threshold, evolution_factory.novel_fusion.ai_tic_caps), 严禁硬编码. 13 条 checked_rules 必须在每个 phase W4 全部 PASS, 否则触发 §10 rollback procedures. Phase 4-5 启动条件详见 §11. 任何 phase W4 FAIL 累积 ≥ 2, 触发 L3 catastrophic rollback. ADR-0001 + ADR-0002 + 本 ADR 三者构成本期 novel-fusion 决策档案; Phase 4-5 启动前必须新开 V1.6 决策圈投票.
