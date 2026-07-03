@@ -160,6 +160,47 @@ All 3 rules land in `ai-tic-unified-rule-table.md` v1.1 (62 rows total, 27 HARD 
 | Monitor first 日报 | 4 埋点全部 baselined (`patch_apply_latency_ms` / `check_all_pass_rate` / `manifest_schema_violation_count` / `ai_tic_match_rate` all have ≥ 1 data point) | Monitor escalate; Phase 2 deferred until baseline 稳态 |
 | Q3 / Q5 / Q6 cross-cutting | Q3 fix landed; Q5 3 规则 landed; Q6 lorebook note archived | Each gap becomes an explicit blocker in §11 action item matrix |
 
+#### 3.5.1 W2 progress update (measured 2026-07-03)
+
+Status of the four W2 task tracks as of the A4 (integration tests + W4 checkpoint
+status update) landing. A1/A2/A3 must complete before A4's integration tests can
+collect; the integration test file itself is the deliverable of A4.
+
+| Task | Deliverable | Status | Measured (2026-07-03) |
+|---|---|---|---|
+| **W2-A1** L1 Provider (Task A1 — stub → working implementation) | `packages/llm-adapter/src/llm_adapter/core.py` exposes `ChatRequest` / `ChatResponse` / `ChatError` / `ModelClass` / `StubProvider` / `chat_with_fallback` | **PENDING** | File still raises `NotImplementedError` ("L1 Provider Adapter is a Phase 0 framework stub"); 0/8 pytest PASS at the package level |
+| **W2-A2** L2 Memory (Task A2 — stub → working implementation) | `packages/memory/src/memory_pkg/__init__.py` exposes `JSONState` / `SQLiteTimeSeries` / `MarkdownCanon` / `VectorStore` / `ForeshadowLedger` / `ThreadState` / `commit_chapter` / `ProjectLayout` | **PENDING** | File still raises `NotImplementedError` ("L2 Memory is a Phase 0 framework stub"); `memory_pkg.state` also still stub; **test count PENDING** (target ≥ 9 once A2 lands) |
+| **W2-A3** 3 priority AI-tic rules (Task A3 — documented → working code) | `scripts/ai_tic_rules/{pronoun_consistency,pov_no_switch,moral_ambiguity}.py` each exporting a `check_*` function | **PENDING** | `scripts/ai_tic_rules/__init__.py` references `pronoun_consistency`, `pov_no_switch`, `moral_ambiguity` submodules but **none of the three submodule files exist** (`ModuleNotFoundError: No module named 'ai_tic_rules.pov_no_switch'` confirmed at import); 7 tests target PASS pending implementation |
+| **W2-A4** Integration tests (this task) | `tests/integration/test_chapter_generation_flow.py` — 3 end-to-end tests (happy path / provider fallback / foreshadow pain escalation) | **FILE CREATED, COLLECTION BLOCKED** | 3 tests defined (file created at `novel-fusion/tests/integration/test_chapter_generation_flow.py`); pytest collection fails at `from memory_pkg import ...` because A2 is still stub → 0/3 collected until A1+A2+A3 land |
+
+> **Honest framing.** A4 is the *contract test* that locks in the A1+A2+A3
+> public API. The test file is the deliverable; running it green is the
+> acceptance signal for A1+A2+A3 collectively. Any W4-counts claim must wait
+> until A1+A2+A3 finish.
+
+#### 3.5.2 W2 → W4 checkpoint candidate metrics
+
+These are the candidate numbers the W4 checkpoint will be measured against.
+Numbers marked **PENDING** must be re-measured once A1+A2+A3 land; numbers in
+brackets are the targets; do not commit them as actuals.
+
+| Metric | Target | Current measurement (2026-07-03) | Owner |
+|---|---|---|---|
+| `pytest` total count (L1 + L2 + AI-tic + integration) | ≥ 30 [target = 8 L1 + 9 L2 + 7 AI-tic + 3 integration + others] | **PENDING** (cannot collect integration tests while A2 stub; individual package counts not measurable) | executor |
+| `check_all.py` | 20/20 PASS must remain (parent-repo 15/15 + novel-fusion manifest 5/5 minimum) | **UNCHANGED** — Phase 1 W1 not yet triggered integration with parent-repo `scripts/check_all.py` | executor |
+| `check_fusion_manifest.py` | stub-phase violations still expected (license / rollback fields to be filled in Phase 1 W3) | **EXPECTED** — per ADR-0003 §3.1 W1 acceptance (`#2 license_compatible` and `#3 commercial_evidence` deferred to W3); no change to status | analyzer + executor |
+| 13 `checked_rules` (per ADR-0002 §8) | ALL PASS (W4 gate) | **PENDING** — fixture-ization depends on W2/W3 deliverables | analyzer |
+| Integration tests collect + pass | 3/3 PASS | **0/3 COLLECTED** (blocked by A1/A2/A3 stubs) | executor |
+| Monitor 4 埋点 baselined | ≥ 1 data point each | **PENDING** (W2 wiring not landed) | monitor |
+| Q3 / Q5 / Q6 cross-cutting | Q3 fix landed; Q5 3 规则 landed; Q6 lorebook note archived | Q3 PENDING · Q5 PENDING (3 rules only referenced in `__init__.py`, not implemented) · Q6 **PENDING** (lorebook note archived in W1) | executor + analyzer |
+| Phase 0 `core_body` byte-diff | 0 (Auditor HARD-gate) | **0 (unchanged)** — no writes outside `packages/`, `scripts/`, `tests/` | auditor |
+
+> **W4 escalation rule.** If any of the **PENDING** rows above remain PENDING
+> by the end of Phase 1 W4, the orchestrator triggers a 1-week review per §9
+> rollback procedure L1 (within-phase). Do not interpret PENDING as PASS;
+> if a number cannot be measured, that is itself a blocker to escalate, not
+> a pass.
+
 ---
 
 ## §4 Phase 2 — L4 Agent Pool + L5 Quality Gate (4 weeks)

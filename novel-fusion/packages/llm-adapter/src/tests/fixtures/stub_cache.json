@@ -1,0 +1,42 @@
+{
+  "a5955a1153925fb51bf27bfaf4e0132d4bda5ca007a907e855efbb992b7f31ef": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "standard",
+    "model_used": "stub-standard",
+    "text": "[stub-standard:71ee7175c57b4a07] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  },
+  "c396a70860993298539bc3dc2623aa932ede32641928b8d0220a7f36c1bab6bd": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "standard",
+    "model_used": "stub-standard",
+    "text": "[stub-standard:cb6e5a9371ec6263] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  },
+  "cca8ce1f235062361fad4e1260e5bd427f080e81b7ba2a78de45ba16b35fd81d": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "cheap",
+    "model_used": "stub-cheap",
+    "text": "[stub-cheap:eff883195a3949e7] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  },
+  "edccf745da57960dd7ec43da8bd8909e7396438c1630addadf58b9a2acd1e280": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "cheap",
+    "model_used": "stub-cheap",
+    "text": "[stub-cheap:9bc64bff93f5db79] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  }
+}

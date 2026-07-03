@@ -1,14 +1,94 @@
-"""L1 Provider Adapter for novel-fusion (Phase 0 framework stub).
+"""L1 Provider Adapter for novel-fusion (Phase 1 implementation).
 
-Layer 1 of the 8-layer novel-fusion architecture.
-See docs/novel-fusion-design.md §2.1 and adr/0002-novel-fusion-phase1-implementation.md §2.
+Public API surface for the L1 layer — 3 model tiers, 5 provider
+implementations, prompt cache, 3-stage fallback chain, and USD cost
+estimator.
 
-This package is a framework shell. Business logic is NOT implemented.
-Phase 1 implementation is pending V1.2 decision-circle vote.
+Quick start::
+
+    import asyncio
+    from llm_adapter import (
+        ChatRequest, ModelClass, StubProvider, chat_with_fallback,
+    )
+
+    async def main():
+        req = ChatRequest(
+            messages=[{"role": "user", "content": "Hello, world."}],
+            model_class=ModelClass.STANDARD,
+        )
+        result = await chat_with_fallback(
+            req,
+            [StubProvider(), StubProvider()],
+        )
+        print(result)
+
+    asyncio.run(main())
 """
-__version__ = "0.1.0-frame"
-
-raise NotImplementedError(
-    "L1 Provider Adapter is a Phase 0 framework stub. "
-    "See adr/0002-novel-fusion-phase1-implementation.md §2 for the Phase 1 design."
+from .cache import PromptCache, get_default_cache, reset_default_cache
+from .core import (
+    BaseProvider,
+    ChatError,
+    ChatRequest,
+    ChatResponse,
+    ModelClass,
+    ProviderAdapter,
+    classify_http_error,
+    route,
 )
+from .cost import (
+    estimate_cost,
+    estimate_cost_total,
+    get_hard_cap_usd,
+    get_pricing_table,
+    get_soft_cap_usd,
+    is_over_budget,
+)
+from .fallback import chat_with_fallback
+from .providers import (
+    PROVIDER_REGISTRY,
+    AnthropicProvider,
+    MiniMaxProvider,
+    OllamaProvider,
+    OpenAICompatProvider,
+    StubProvider,
+    list_provider_ids,
+    resolve_provider,
+)
+
+__version__ = "0.2.0"  # W2 implementation
+
+__all__ = [
+    # core
+    "BaseProvider",
+    "ChatError",
+    "ChatRequest",
+    "ChatResponse",
+    "ModelClass",
+    "ProviderAdapter",
+    "classify_http_error",
+    "route",
+    # providers
+    "AnthropicProvider",
+    "MiniMaxProvider",
+    "OllamaProvider",
+    "OpenAICompatProvider",
+    "PROVIDER_REGISTRY",
+    "StubProvider",
+    "list_provider_ids",
+    "resolve_provider",
+    # cache
+    "PromptCache",
+    "get_default_cache",
+    "reset_default_cache",
+    # cost
+    "estimate_cost",
+    "estimate_cost_total",
+    "get_hard_cap_usd",
+    "get_pricing_table",
+    "get_soft_cap_usd",
+    "is_over_budget",
+    # fallback
+    "chat_with_fallback",
+    # version
+    "__version__",
+]

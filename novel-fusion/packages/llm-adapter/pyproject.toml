@@ -4,18 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-fusion-llm-adapter"
-version = "0.1.0-frame"
-description = "L1 unified LLM provider abstraction (novel-fusion Phase 0 framework stub)"
+version = "0.2.0"
+description = "L1 unified LLM provider abstraction (novel-fusion Phase 1 implementation)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
     { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
 ]
-keywords = ["novel-fusion", "llm", "adapter", "phase-0-framework"]
+keywords = ["novel-fusion", "llm", "adapter", "phase-1"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Framework :: FastAPI",
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.11",
@@ -23,11 +23,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    # Phase 0 stub ships with no runtime deps.
-    # Phase 1 (post V1.2 decision-circle vote) will add:
-    #   - httpx>=0.27
-    #   - pydantic>=2.6
-    #   - tenacity>=8.2
+    "httpx>=0.27,<1.0",
+    "pydantic>=2.6,<3.0",
 ]
 
 [project.optional-dependencies]
@@ -49,6 +46,7 @@ include = ["llm_adapter*"]
 minversion = "7.0"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+asyncio_mode = "auto"
 addopts = "-ra -q"
 
 [tool.ruff]
