@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "package": "tauri-shell",
+  "smoke_test_fixture": {
+    "expected_test_count": 8,
+    "expected_pass_count": 8,
+    "display_required": false,
+    "cargo_features_required": [],
+    "v17_acceptance_gates_covered": [
+      "tauri_binary_smoke",
+      "tauri_window_opens_index",
+      "tauri_tray_works",
+      "tauri_fs_association"
+    ]
+  },
+  "tray_fixture": {
+    "runtime_state": "running",
+    "expected_menu_ids": ["tray.show", "tray.hide", "tray.quit"],
+    "expected_quit_enabled": true
+  },
+  "fs_assoc_fixture": {
+    "sample_payload": {
+      "project_id": "novel-abc123",
+      "chapter_id": "ch-001"
+    },
+    "expected_url": "http://127.0.0.1:8000/projects/novel-abc123/chapters/ch-001"
+  },
+  "sidecar_fixture": {
+    "expected_cache_root_suffix": ".novel-fusion",
+    "expected_binary_name_windows": "novel-fusion.exe",
+    "expected_binary_name_unix": "novel-fusion",
+    "expected_sha256_slot": "v1.6.0",
+    "placeholder_sha256": true
+  }
+}

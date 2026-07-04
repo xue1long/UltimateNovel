@@ -465,10 +465,15 @@ def _check_audit_metadata_complete(manifest: dict) -> list[str]:
 # ---------------------------------------------------------------------------
 
 def _discover_manifests(packages_dir: Path) -> list[Path]:
-    """扫 packages/*/fusion-manifest.json,按 package 名排序。"""
+    """扫 packages/*/fusion-manifest.json + agent-pool 下的 agents/*/fusion-manifest.json,按路径排序。"""
     if not packages_dir.exists():
         return []
-    return sorted(packages_dir.glob("*/fusion-manifest.json"))
+    manifests: list[Path] = sorted(packages_dir.glob("*/fusion-manifest.json"))
+    # 嵌套:L4 InkOS agents 位于 packages/agent-pool/agents/<name>/fusion-manifest.json
+    agent_pool_agents = packages_dir / "agent-pool" / "agents"
+    if agent_pool_agents.is_dir():
+        manifests.extend(sorted(agent_pool_agents.glob("*/fusion-manifest.json")))
+    return manifests
 
 
 def _format_rule_status(rule_id: str, errors: list[str], warnings: list[str]) -> str:

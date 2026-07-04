@@ -1,0 +1,5 @@
+{
+  "event": "session-start",
+  "required_keys_in_default_callback_return": ["loaded", "state", "active_foreshadows", "foreshadow_count", "warnings"],
+  "soft_cap_default": 5.0
+}

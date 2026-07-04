@@ -1,0 +1,49 @@
+% short-story.tex — W3 short-story template for the L8 publishing-latex
+% pipeline.  Minimal, single chapter, 1.5x line spacing, no chapter
+% breaks, no sectioning.  Designed for stories < 30 pages where a full
+% novel pipeline would feel heavy.
+%
+% Use case: literary magazines, single-story anthologies, contest
+% submissions.  Pandoc substitutes $title$, $author$, $body$, $date$.
+
+\documentclass[11pt,letterpaper]{article}
+
+% --- Comfortable letter-sized margins for prose ---
+\usepackage[letterpaper, margin=1in]{geometry}
+
+% --- Body fonts (similar to novel-classic, sans-serif available) ---
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Pagella}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% --- 1.5x line spacing for editorial readability ---
+\linespread{1.5}
+
+% --- Plain page style — page numbers only ---
+\pagestyle{plain}
+
+\title{$title$}
+\author{$author$}
+\date{$date$}
+
+\begin{document}
+
+% --- Centered title block ---
+\begin{center}
+  {\LARGE\bfseries $title$ \par}
+  \vspace{0.4cm}
+  {\large $author$ \par}
+\end{center}
+
+\vspace{0.8cm}
+
+% --- Body, no chapter breaks ---
+$body$
+
+\vfill
+\begin{center}
+  \small $date$
+\end{center}
+
+\end{document}

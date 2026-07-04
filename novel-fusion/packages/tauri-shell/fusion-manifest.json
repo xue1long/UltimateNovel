@@ -1,0 +1,244 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "tauri-shell",
+    "version": "1.1.0",
+    "description": "L7 desktop shell — Tauri 2 wrapper that hosts the V1.6 PyInstaller binary + frontend dist (novel-fusion V1.7 Phase 5 S1)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "tauri-shell",
+  "version": "1.1.0",
+  "layer": "L7",
+  "purpose": "L7 desktop + mobile shell — Tauri 2 native window that spawns the V1.6/V2.2 novel-fusion PyInstaller binary as a child process and hosts the V2.2 frontend bundle (../web-monolith/frontend/dist). V1.7 Phase 5 S1.W2 added tray + file association + sidecar download. V2.3 task N (subagent N) adds iOS/Android mobile targets with Capacitor plugin bridge (camera/microphone/share/biometric/haptics), push-notification token registry (APNs + FCM), biometric challenge/response (Face ID / Touch ID / Fingerprint), and a touch-optimized mobile HTML shell that reuses the same frontendDist as the desktop bundle.",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-web-monolith",
+      "file_path": "packages/web-monolith/frontend/dist/index.html",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../web-monolith/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "Frontend dist reused as-is from V1.6 (no rebuild); tauri.conf.json frontendDist points at it"
+    },
+    {
+      "project_id": "novel-fusion-web-monolith",
+      "file_path": "packages/web-monolith/dist/pyi/novel-fusion.exe",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../web-monolith/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "PyInstaller binary spawned as a child process via run(uvicorn_path); --kill-on-exit ensures clean shutdown. W2 prefers the sidecar cache (~/.novel-fusion/bin/) when present and falls back to the V1.6 relative path otherwise."
+    }
+  ],
+  "public_api": {
+    "protocol": "in-process",
+    "input_schema": {
+      "type": "object",
+      "description": "pub fn run(uvicorn_path: &Path) -> anyhow::Result<ChildGuard>",
+      "required": [
+        "uvicorn_path"
+      ],
+      "properties": {
+        "uvicorn_path": {
+          "type": "string",
+          "description": "Absolute path to the V1.6 PyInstaller binary"
+        }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "description": "ChildGuard struct holding the spawned child; kills the process on Drop"
+    },
+    "error_schema": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "anyhow-formatted error from spawn failure"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "web-monolith",
+        "min_version": "0.1.0-frame",
+        "optional": true
+      }
+    ],
+    "rust_crates": [
+      {
+        "name": "tauri",
+        "min_version": "2"
+      },
+      {
+        "name": "tauri-build",
+        "min_version": "2"
+      },
+      {
+        "name": "serde",
+        "min_version": "1"
+      },
+      {
+        "name": "serde_json",
+        "min_version": "1"
+      },
+      {
+        "name": "anyhow",
+        "min_version": "1"
+      },
+      {
+        "name": "tokio",
+        "min_version": "1"
+      }
+    ]
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.tauri_shell.window.width",
+      "type": "number",
+      "default": 1280,
+      "purpose": "Initial Tauri window width (px)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.tauri_shell.window.height",
+      "type": "number",
+      "default": 800,
+      "purpose": "Initial Tauri window height (px)"
+    }
+  ],
+  "quality_gates": {
+    "dimensions": [
+      {
+        "id": "cargo-check-passes",
+        "name": "cargo check exits 0 from packages/tauri-shell/",
+        "weight": 0.3333,
+        "threshold": 1.0,
+        "evaluator": "rust-toolchain"
+      },
+      {
+        "id": "cargo-test-passes",
+        "name": "cargo test exits 0 with 8/8 smoke tests PASS",
+        "weight": 0.3333,
+        "threshold": 1.0,
+        "evaluator": "rust-toolchain"
+      },
+      {
+        "id": "fusion-manifest-schema-valid",
+        "name": "fusion-manifest.json validates against shared/fusion-manifest.schema.md v1.0.0",
+        "weight": 0.3333,
+        "threshold": 1.0,
+        "evaluator": "scripts/check_fusion_manifest.py"
+      }
+    ],
+    "min_pass_rate": 0.67,
+    "L5_dims": [
+      "code-quality",
+      "binary-spawn",
+      "frontend-resolution",
+      "tray-icon-loads",
+      "fs_assoc-handler"
+    ]
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/tauri-shell/sample_smoke.json",
+        "golden_path": "scripts/__fixtures__/tauri-shell/golden/sample_smoke.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/tauri-shell/sample_smoke.json",
+        "golden_path": "scripts/__fixtures__/tauri-shell/golden/sample_smoke.json",
+        "expected_outcome": "pass",
+        "notes": "Tray fixture: RuntimeState::Running enables all three menu items (Show/Hide/Quit)."
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/tauri-shell/sample_smoke.json",
+        "golden_path": "scripts/__fixtures__/tauri-shell/golden/sample_smoke.json",
+        "expected_outcome": "pass",
+        "notes": "fs_assoc fixture: {project_id, chapter_id} round-trips through ProjectFile::open and rest_url builds the /projects/{id}/chapters/{cid} URL."
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/tauri-shell/mobile_smoke.json",
+        "golden_path": "scripts/__fixtures__/tauri-shell/golden/mobile_smoke.json",
+        "expected_outcome": "pass",
+        "notes": "V2.3 task N mobile companion: 8 tests in tests/mobile_smoke.rs (iOS + Android targets, Capacitor bridge, push notification register, biometric challenge/response, PWA manifest, tap targets, WS reconnect, chapter delta). Mirrored by packages/web-monolith/tests/test_mobile.py against /mobile/api/v1/*."
+      }
+    ],
+    "regression_suite": "tests/smoke.rs"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:tauri-shell-frame",
+    "snapshot_ref": "packages/tauri-shell/snapshots/tauri-shell-frame/"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-TAURI-001",
+        "description": "Tauri 2 runtime requires WebView2 on Windows; absent on minimal CI images",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "W1 gates `tauri::Builder::run` behind a `tauri-runtime` cargo feature so `cargo check` succeeds without a display; W2 enables it on a runner with WebView2"
+      },
+      {
+        "id": "R-TAURI-002",
+        "description": "V1.6 PyInstaller binary is 27.70 MB — packaging it inside the Tauri bundle would balloon the installer",
+        "probability": "high",
+        "impact": "medium",
+        "mitigation": "W2 downloads the PyInstaller binary on first launch from a sidecar URL (DEFAULT_RELEASE_URL = GitHub Releases v1.6.0) into ~/.novel-fusion/bin/ and SHA-256 verifies it against EXPECTED_SHA256_V1_6_0 in src/sidecar.rs"
+      },
+      {
+        "id": "R-TAURI-003",
+        "description": "Tauri 2 tray icon may not render correctly on Wayland (Linux GNOME/KDE) due to appindicator limitations; some DEs require StatusNotifierItem extension",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Tray is wired through Tauri 2's TrayIconBuilder which falls back to libayatana-appindicator on Linux; the menu spec is independent of the OS so a missing icon degrades gracefully (menu items still work). Documented in README.md 'Linux/Wayland' section."
+      },
+      {
+        "id": "R-TAURI-004",
+        "description": "`.novel-fusion` file association on macOS requires the app to be a registered bundle (LSHandlerRank + UTI declaration in Info.plist) — bare CLI invocation via Finder double-click fails without Info.plist entries",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "fs_assoc::from_argv gracefully returns None when argv carries no .novel-fusion path, so the app launches normally. The macOS bundle metadata (CFBundleDocumentTypes + UTExportedTypeDeclarations) is added in V1.7-W3 once the .app bundle pipeline lands."
+      },
+      {
+        "id": "R-TAURI-005",
+        "description": "Sidecar download requires GitHub Releases reachability; offline users get Unavailable state and the app falls back to the V1.6 PyInstaller at packages/web-monolith/dist/pyi/",
+        "probability": "high",
+        "impact": "low",
+        "mitigation": "SidecarPlan::ensure_present returns SidecarState::Unavailable (not an error) when the network is down; main.rs picks resolve_uvicorn_binary() which points at the in-tree V1.6 binary. The placeholder SHA-256 (all zeros) also forces Unavailable so we never silently install an unverified binary."
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-04T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T00:00:00Z",
+    "w2_modules": [
+      "src/tray.rs",
+      "src/fs_assoc.rs",
+      "src/sidecar.rs"
+    ],
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000ta2"
+  },
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  }
+}

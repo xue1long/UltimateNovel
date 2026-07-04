@@ -1,0 +1,43 @@
+# Files / dirs to keep out of `docker build` context.
+# Mirrors the novel-fusion monorepo .gitignore but is package-scoped so
+# `docker build -f packages/web-monolith/Dockerfile packages/web-monolith`
+# doesn't ship .pytest_cache / __pycache__ / node_modules twice.
+
+# Python build artefacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# VCS
+.git/
+.gitignore
+.gitattributes
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# CI / docs that don't belong in a runtime image
+.github/
+docs/adr/
+docs/diagrams/
+*.md
+!README.md
+LICENSE
+
+# Test artefacts
+tests/__pycache__/
+frontend/e2e_tests/__pycache__/
+frontend/e2e_tests/fixtures/

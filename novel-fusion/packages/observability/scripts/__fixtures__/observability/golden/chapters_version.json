@@ -1,0 +1,4 @@
+{
+  "required_files": ["chapter.md", "chapter.meta.json", "threads.json", "manifest.json"],
+  "required_chapter_id": "ch_fixture"
+}

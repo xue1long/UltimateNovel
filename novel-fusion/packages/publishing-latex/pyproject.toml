@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-publishing-latex"
+version = "1.0.0"
+description = "L8 publishing-latex — Pandoc + xelatex PDF publishing pipeline for the novel-fusion Phase 5 W1 skeleton"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "pandoc", "latex", "publishing", "phase-5"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "pydantic>=2.6,<3.0",
+    "pyyaml>=6.0",
+    # We call ``pandoc`` directly via subprocess instead of pulling
+    # ``pypandoc`` — the wrapper library lags behind the upstream
+    # binary by a release and forces a hard pin on the pandoc version.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[project.scripts]
+novel-fusion-latex = "publishing_latex.pipeline:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["publishing_latex*"]
+
+[tool.setuptools.package-data]
+publishing_latex = ["templates/*.tex"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

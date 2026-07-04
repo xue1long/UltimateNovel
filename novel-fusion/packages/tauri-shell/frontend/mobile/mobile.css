@@ -1,0 +1,178 @@
+/* mobile.css — touch-optimized styles for the V2.3 mobile companion.
+ *
+ * Tap targets comply with WCAG 2.5.5 (44 × 44 CSS px minimum).
+ * Swipe gestures + virtual keyboard handling live in MobileShell.vue.
+ */
+
+:root {
+  --nf-bg:        #0f172a;
+  --nf-bg-soft:   #1f2937;
+  --nf-fg:        #f8fafc;
+  --nf-fg-muted:  #94a3b8;
+  --nf-accent:    #38bdf8;
+  --nf-warn:      #fbbf24;
+  --nf-danger:    #ef4444;
+  --nf-tap:       44px;
+  --nf-radius:    12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--nf-bg);
+  color: var(--nf-fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+.mobile-shell-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  padding-top: calc(env(safe-area-inset-top) + 16px);
+  background: var(--nf-bg-soft);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mobile-header-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.mobile-header-version {
+  font-size: 12px;
+  color: var(--nf-fg-muted);
+}
+
+.mobile-main {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-loading {
+  color: var(--nf-fg-muted);
+  text-align: center;
+  margin-top: 24vh;
+}
+
+.mobile-bottom-nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: var(--nf-bg-soft);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 8px 0;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+}
+
+.mobile-tab {
+  /* WCAG 2.5.5: ≥ 44 × 44 px tap target. */
+  min-width: var(--nf-tap);
+  min-height: var(--nf-tap);
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: var(--nf-fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--nf-radius);
+  cursor: pointer;
+}
+
+.mobile-tab[aria-selected="true"] {
+  color: var(--nf-accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+/* Plugin matrix table — keeps the settings tab compact on iPhone SE. */
+.mobile-plugin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mobile-plugin-table th,
+.mobile-plugin-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mobile-plugin-table th {
+  color: var(--nf-fg-muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 11px;
+}
+
+.mobile-pwa-hint {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: var(--nf-radius);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--nf-accent);
+  font-size: 13px;
+}
+
+/* Editorial commit surface — EditorView.vue picks these classes
+   when `mobile-shell` is present on <body>. */
+body.nf-mobile .editor-input {
+  min-height: 44vh;
+  padding: 16px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+body.nf-mobile .editor-keyboard-buffer {
+  min-height: calc(var(--nf-tap) * 3);
+}
+
+/* Swipe affordances — `.swipe-row` exposes a 44 px hit area on the
+   trailing edge for actions like "delete", "archive", etc. */
+.swipe-row {
+  position: relative;
+  padding: 12px 56px 12px 12px;
+  min-height: var(--nf-tap);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.swipe-row__actions {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+
+.swipe-row__action {
+  min-width: var(--nf-tap);
+  min-height: var(--nf-tap);
+  border: none;
+  border-radius: var(--nf-radius);
+  background: var(--nf-danger);
+  color: white;
+  font-size: 13px;
+}

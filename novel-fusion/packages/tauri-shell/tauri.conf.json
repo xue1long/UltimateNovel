@@ -1,0 +1,102 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "novel-fusion",
+  "version": "0.2.0-frame",
+  "identifier": "studio.skill-evolution.novel-fusion",
+  "build": {
+    "frontendDist": "../web-monolith/frontend/dist",
+    "frontendDistMobile": "../web-monolith/frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "novel-fusion",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 600,
+        "resizable": true,
+        "fullscreen": false
+      },
+      {
+        "label": "mobile",
+        "url": "mobile.html",
+        "width": 390,
+        "height": 844,
+        "minWidth": 320,
+        "minHeight": 568,
+        "resizable": true,
+        "fullscreen": false,
+        "mobile": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["all", "ios", "android"],
+    "identifier": "studio.skill-evolution.novel-fusion",
+    "icon": [
+      "icons/icon.png"
+    ],
+    "ios": {
+      "bundleIdentifier": "studio.skill-evolution.novel-fusion",
+      "minimumSystemVersion": "14.0",
+      "frameworks": [],
+      "capabilities": ["push-notifications", "biometric-authentication", "camera", "microphone"]
+    },
+    "android": {
+      "packageName": "studio.skill.evolution.novel_fusion",
+      "minSdkVersion": 26,
+      "targetSdkVersion": 34,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "services": ["firebase-cloud-messaging"]
+    }
+  },
+  "plugins": {
+    "capacitor": {
+      "platforms": ["ios", "android"],
+      "plugins": [
+        "@capacitor/camera",
+        "@capacitor/microphone",
+        "@capacitor/share",
+        "@capacitor/biometric",
+        "@capacitor/haptics",
+        "@capacitor/push-notifications",
+        "@capacitor/filesystem",
+        "@capacitor/network"
+      ]
+    },
+    "push-notifications": {
+      "ios": {
+        "apns": {
+          "environment": "production",
+          "topic": "studio.skill-evolution.novel-fusion"
+        }
+      },
+      "android": {
+        "fcm": {
+          "projectId": "novel-fusion-2026",
+          "appId": "1:000000000000:android:0000000000000000"
+        }
+      }
+    }
+  },
+  "mobile": {
+    "enabled": true,
+    "entryPoint": "mobile.html",
+    "deepLinkSchemes": ["novel-fusion", "novel-fusion-mobile"],
+    "shareWith": ["com.apple.share", "android.intent.action.SEND"]
+  }
+}

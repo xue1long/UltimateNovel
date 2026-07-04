@@ -29,7 +29,7 @@ Status
 * **Version**: ``0.3.0`` (Phase 1 W3 implementation)
 * **License**: MIT
 """
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 from .commit import (
     ChapterCommit,

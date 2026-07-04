@@ -1,0 +1,60 @@
+{
+  "name": "novel-fusion · mobile",
+  "short_name": "novel-fusion",
+  "description": "V2.3 mobile companion for novel-fusion — touch-optimized chapter editor + push notifications + biometric auth",
+  "id": "/mobile/",
+  "start_url": "./mobile.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#1f2937",
+  "categories": ["books", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "../icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Editor",
+      "short_name": "Editor",
+      "url": "./mobile.html?tab=editor",
+      "description": "Open the chapter editor"
+    },
+    {
+      "name": "Chapters",
+      "short_name": "Chapters",
+      "url": "./mobile.html?tab=chapters",
+      "description": "Browse chapters"
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "url": "./mobile.html?tab=settings",
+      "description": "Configure push + biometric"
+    }
+  ],
+  "prefer_related_applications": true,
+  "related_applications": [
+    {
+      "platform": "ios",
+      "url": "https://apps.apple.com/app/novel-fusion/id000000000",
+      "id": "studio.skill-evolution.novel-fusion"
+    },
+    {
+      "platform": "android",
+      "url": "https://play.google.com/store/apps/details?id=studio.skill.evolution.novel_fusion",
+      "id": "studio.skill.evolution.novel_fusion"
+    }
+  ]
+}

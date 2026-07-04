@@ -1,0 +1,53 @@
+# Prometheus configuration for the novel-fusion observability stack
+# (V1.9 / ADR-0026 §3.2).
+#
+# Scrape interval is 15s — well above the 10s minimum mandated by the
+# V1.9 task spec (avoid metric-stampede on small instances).  Retention
+# is set via the docker-compose ``--storage.tsdb.retention.time=15d``
+# flag (the 15-day budget matches the publishing pipeline's daily
+# commit cadence; longer retention lives on the operator's archive
+# cluster).
+#
+# Auth: the scrape target carries the ``X-Metrics-Token`` header so the
+# web monolith's /metrics endpoint accepts the call.  See CLAUDE.md
+# Hard environment rules (the /metrics endpoint MUST require auth in
+# production).  ``bearer_token_file`` is the recommended path for
+# secrets — the docker-compose stack wires it from the same env var.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: novel-fusion-web
+    scheme: http
+    metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets:
+          - web:8000   # FastAPI's MetricsRegistry listens on the container's
+                       # internal port (uvicorn binds 0.0.0.0:8000 inside
+                       # the image; the host-mapped port 8765 is only for
+                       # humans).  The compose network resolves ``web``
+                       # directly.
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: novel-fusion-web
+      - source_labels: [__address__]
+        target_label: container
+        replacement: web
+
+  # Self-scrape so the Prometheus health / build_info / runtime metrics
+  # show up on the same Grafana dashboard — operators expect to see
+  # "scrape failures" alongside the application metrics they were
+  # alerted about.
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090

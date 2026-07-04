@@ -1,0 +1,6 @@
+{
+  "text": "你好，世界。",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "output_basename": "chinese-chapter1.mp3",
+  "expected_cache_key_ingredient": "zh-CN-XiaoxiaoNeural"
+}

@@ -1,0 +1,55 @@
+% academic-paper.tex — W3 academic-paper template for the L8
+% publishing-latex pipeline.  Full academic typesetting with
+% \maketitle, an abstract environment, \thanks footnotes for the
+% author block, and a \thebibliography section for inline citations.
+%
+% Use case: literary-criticism papers, thesis chapters, or
+% research-style writeups of the novel-fusion project's design.
+% Pandoc substitutes $title$, $author$, $body$, $date$ — the
+% \thanks{} content is supplied via the author field.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Pagella}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% --- Numbered sections, indented paragraphs ---
+\usepackage{indentfirst}
+\setlength{\parindent}{1em}
+\linespread{1.2}
+
+\title{$title$}
+\author{$author$}
+\date{$date$}
+
+\begin{document}
+
+% --- Standard \maketitle produces title block with \thanks support ---
+\maketitle
+
+% --- Abstract (optional — pandoc may substitute via the `abstract`
+%     variable; here we provide a placeholder section) ---
+\begin{abstract}
+$if(abstract)$$abstract$$else$Abstract omitted.$endif$
+\end{abstract}
+
+% --- Body, structured into sections ---
+$body$
+
+% --- Bibliography section ---
+% Pandoc --citeproc emits \begin{thebibliography} automatically when a
+% .bib file is supplied.  For manual builds we provide a fallback.
+$if(bibliography)$
+\bibliographystyle{plain}
+\bibliography{$bibliography$}
+$else$
+\begin{thebibliography}{9}
+\bibitem{note1} Author, \emph{Title}, Publisher, Year.
+\end{thebibliography}
+$endif$
+
+\end{document}

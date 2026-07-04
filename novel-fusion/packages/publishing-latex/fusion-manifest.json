@@ -1,0 +1,280 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "publishing-latex",
+    "version": "1.0.0",
+    "description": "L8 LaTeX publishing pipeline — wraps pandoc + xelatex to compile a project's chapters into PDF/TeX (novel-fusion Phase 5 W3-W5: 5 templates + multi-volume + bib + index + E2E)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "publishing-latex",
+  "version": "1.0.0",
+  "layer": "L8",
+  "purpose": "L8 publishing-latex — pandoc + xelatex PDF/TeX publishing pipeline that reads chapters from <project>/正文/chapters/ (L2 persistent adapter) and writes the rendered output to <project>/出版/. Phase 5 W3-W5 ships 5 of 5 LaTeX templates, multi-volume stitcher, BibTeX resolver, alphabetical chapter index, and E2E tests.",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-web-monolith",
+      "file_path": "src/web_monolith/main.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../web-monolith/LICENSE",
+        "compatible": true
+      },
+      "reuse": "idea-only",
+      "notes": "Layer numbering + manifest schema borrowed from V1.6 L7 web-monolith; no source duplication"
+    }
+  ],
+  "public_api": {
+    "protocol": "python-import",
+    "input_schema": {
+      "type": "object",
+      "description": "Five-call surface — pandoc.compile() for one chapter, pipeline.publish() for a whole project, multi_volume.multi_volume_publish() for split volumes, bib.resolve_bibliography() for .bib files, index.build_index() for chapter indices",
+      "required": [],
+      "properties": {}
+    },
+    "output_schema": {
+      "type": "object",
+      "description": "Returns pathlib.Path (or list[Path] for multi_volume) pointing at the rendered output directory (PDF or TeX depending on --format)",
+      "required": [
+        "output_dir"
+      ]
+    },
+    "error_schema": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "string",
+          "description": "Exception class name, e.g. PandocNotInstalledError / PandocCompileError / VolumeSpecError / BibParseError"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "memory",
+        "min_version": "0.1.0-frame",
+        "optional": false
+      }
+    ],
+    "llm_providers": [],
+    "python_packages": [
+      {
+        "name": "pydantic",
+        "min_version": "2.6"
+      },
+      {
+        "name": "pyyaml",
+        "min_version": "6.0"
+      },
+      {
+        "name": "pybtex",
+        "min_version": "0.24",
+        "optional": true,
+        "notes": "Optional — when present, bib.resolve_bibliography() uses pybtex's BibTeX parser; otherwise a stdlib-regex fallback is used."
+      }
+    ],
+    "external_binaries": [
+      {
+        "name": "pandoc",
+        "min_version": "2.19",
+        "required": false,
+        "notes": "Optional at install time; runtime gate via is_available()"
+      }
+    ]
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_latex.templates.novel_classic",
+      "type": "string",
+      "default": "templates/novel-classic.tex",
+      "purpose": "memoir-style template for the W1 default volume"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_latex.templates.novel_webmodern",
+      "type": "string",
+      "default": "templates/novel-webmodern.tex",
+      "purpose": "W3 single-column web-style template (Helvetica sans-serif, 1.4x leading, no \\twocolumn)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_latex.templates.short_story",
+      "type": "string",
+      "default": "templates/short-story.tex",
+      "purpose": "W3 minimal short-story template (no chapter breaks, 1.5x line spacing)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_latex.templates.anthology",
+      "type": "string",
+      "default": "templates/anthology.tex",
+      "purpose": "W3 multi-story anthology template (memoir + tableofcontents + frontmatter/mainmatter split)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_latex.templates.academic_paper",
+      "type": "string",
+      "default": "templates/academic-paper.tex",
+      "purpose": "W3 academic-paper template (\\maketitle + abstract + \\thanks footnotes + thebibliography)"
+    }
+  ],
+  "L2": {
+    "chapters-source": {
+      "path": "<project>/正文/chapters/",
+      "adapter": "memory.L2MemoryAdapter"
+    },
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  },
+  "quality_gates": {
+    "L5_dims": [
+      "pandoc-binary-available",
+      "pdf-renders",
+      "template-renders-no-errors",
+      "multi-volume-splits",
+      "bib-resolves",
+      "index-extracts-names",
+      "ws-emits-pdf-exported",
+      "ws-emits-chapter-rendered"
+    ],
+    "dimensions": [
+      {
+        "id": "pandoc-binary-available",
+        "name": "pandoc --version exits 0",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "subprocess-probe"
+      },
+      {
+        "id": "pdf-renders",
+        "name": "End-to-end pipeline renders a sample chapter",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "template-renders-no-errors",
+        "name": "All 5 templates compile without pandoc errors",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "multi-volume-splits",
+        "name": "multi_volume_publish produces N volumes per N specs",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "bib-resolves",
+        "name": "resolve_bibliography returns expected citation keys from .bib",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "index-extracts-names",
+        "name": "build_index writes alphabetical name index for chapter fixture",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ws-emits-pdf-exported",
+        "name": "publish() + multi_volume_publish() emit pdf-exported ProgressEvent to WS EventBus (V1.8 / ADR-0024 §6)",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ws-emits-chapter-rendered",
+        "name": "resolve_bibliography() + build_index() emit chapter-rendered ProgressEvent (V1.8 / ADR-0024 §6)",
+        "weight": 0.125,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      }
+    ],
+    "min_pass_rate": 1.0
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-latex/sample-chapter.json",
+        "golden_path": "tests/fixtures/sample-chapter.md",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-latex/sample.bib.json",
+        "golden_path": "tests/fixtures/sample.bib",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-latex/chapter-01.json",
+        "golden_path": "tests/fixtures/chapters-for-index/01-开篇.md",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-latex/three-chapter-novel-index.json",
+        "golden_path": "tests/fixtures/three-chapter-novel/",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260704-publishing-latex-init",
+    "snapshot_ref": "packages/publishing-latex/snapshots/evolve-20260704-publishing-latex-init/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-LATEX-001",
+        "description": "pandoc binary missing on PATH at runtime; CI box lacks the optional dependency",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "is_available() is the L5 gate; PandocNotInstalledError carries the install hint; tests mock subprocess.run; E2E tests skip gracefully when pandoc is absent"
+      },
+      {
+        "id": "R-LATEX-002",
+        "description": "xelatex engine unavailable even when pandoc is present",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "PandocCompileError surfaces the engine stderr"
+      },
+      {
+        "id": "R-LATEX-003",
+        "description": "Malformed .bib file (unmatched braces, missing commas) trips the regex fallback parser",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "BibParseError raised with file path + first parse error; pybtex path provides stricter validation when installed; E2E fixtures use valid BibTeX so this only surfaces in user-supplied .bib"
+      },
+      {
+        "id": "R-LATEX-004",
+        "description": "Chapter index reports repeated names as separate entries when they appear in different chapters",
+        "probability": "low",
+        "impact": "low",
+        "mitigation": "build_index uses first-seen-chapter-wins de-duplication; chapter number recorded once per name; collision in alphabetical sort resolved by codepoint"
+      },
+      {
+        "id": "R-LATEX-005",
+        "description": "web_monolith.ws module unavailable at runtime — emit_publishing_event cannot reach the WS EventBus, so the editorial dashboard never receives pdf-exported / chapter-rendered events.",
+        "probability": "low",
+        "impact": "low",
+        "mitigation": "Lazy `from web_monolith.ws import emit_publishing_event` inside the publishing functions; broad `except Exception` swallows ImportError + RuntimeError; pipeline still completes, only the dashboard update is skipped silently. Tests mock the import path to verify both the happy and missing-bus paths."
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-04T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T23:30:00Z",
+    "v18_ws_integration_at": "2026-07-04T23:30:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000003"
+  }
+}

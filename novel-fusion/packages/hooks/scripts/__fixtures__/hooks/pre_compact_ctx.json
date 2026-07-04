@@ -1,0 +1,9 @@
+{
+  "cost_usd_so_far": 7.5,
+  "cost_soft_cap": 5.0,
+  "chapter_id": "ch_fixture",
+  "chapter_body": "Body of the pre-compact fixture.",
+  "chapter_frontmatter": {"title": "Fixture"},
+  "project_root": ".",
+  "active_foreshadows": []
+}

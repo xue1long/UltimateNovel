@@ -1,7 +1,17 @@
 {
   "schema_version": "1.0.0",
+  "package": {
+    "name": "memory",
+    "version": "1.0.0",
+    "description": "Five-tier unified memory: state + sqlite_ts + canon + vector + foreshadow ledger"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
   "module_id": "memory",
-  "version": "0.1.0-frame",
+  "version": "1.0.0",
   "layer": "L2",
   "purpose": "Five-tier unified memory: state + sqlite_ts + canon + vector + foreshadow ledger",
   "lineage": [
@@ -56,7 +66,11 @@
     { "rules_path": "graphify.query_timeout_ms", "type": "integer", "default": 30000, "purpose": "vector.tier / canon.tier 遍历时的最大耗时" },
     { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "若 ledger 字段来自严格许可证源,reuse 受控" }
   ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
   "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
     "dimensions": [
       { "id": "foreshadow-progress", "name": "每章伏笔推进率", "weight": 0.6, "threshold": 0.80, "evaluator": "rule-linter" },
       { "id": "canon-consistency",  "name": "Canon 冲突检测",  "weight": 0.4, "threshold": 0.95, "evaluator": "llm-judge" }
@@ -73,6 +87,10 @@
     ],
     "regression_suite": "tests/test_stub.py"
   },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-memory-init",
+    "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+  },
   "risk": {
     "scenarios": [
       {
@@ -82,11 +100,7 @@
         "impact": "high",
         "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
       }
-    ],
-    "rollback": {
-      "vector": "executor:snapshot:rollback_to:<task_id>",
-      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
-    }
+    ]
   },
   "audit": {
     "fused_at": "2026-07-03T13:00:00Z",

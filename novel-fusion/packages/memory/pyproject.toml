@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-fusion-memory"
-version = "0.1.0-frame"
+version = "1.0.0"
 description = "L2 five-tier memory store: state + sqlite_ts + canon + vector + foreshadow (novel-fusion Phase 0 framework stub)"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,0 +1,60 @@
+% anthology.tex — W3 anthology template for the L8 publishing-latex
+% pipeline.  Compiles multiple short stories into a single volume with
+% a top-level Table of Contents listing each story title.  Each story
+% is rendered as a single chapter (## Story Title).
+%
+% Use case: multi-author anthologies, "best of year" collections,
+% workshop publications.  Pandoc substitutes $title$, $author$,
+% $body$, $date$ — but the anthology TOC is generated from the body
+% via \tableofcontents after $body$ is interpolated.
+%
+% Expected body shape:
+%   # Anthology
+%
+%   ## Story One
+%   by Alice
+%   body...
+%
+%   ## Story Two
+%   by Bob
+%   body...
+
+\documentclass[11pt,a5paper,openany]{memoir}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Pagella}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% --- Depth 2 = include \section, \subsection in TOC ---
+% We use \chapter for the anthology cover and \section for stories.
+\setcounter{tocdepth}{1}
+
+\title{$title$}
+\author{$author$}
+\date{$date$}
+
+\begin{document}
+
+% --- Anthology cover page ---
+\begin{titlingpage}
+  \begin{center}
+    \vspace*{3cm}
+    {\Huge\bfseries $title$ \par}
+    \vspace{1.5cm}
+    {\Large $author$ \par}
+    \vfill
+    {\large $date$ \par}
+  \end{center}
+\end{titlingpage}
+
+% --- Front matter: Table of Contents ---
+\frontmatter
+\tableofcontents
+\clearpage
+
+% --- Body: each ## heading becomes a story ---
+\mainmatter
+$body$
+
+\end{document}

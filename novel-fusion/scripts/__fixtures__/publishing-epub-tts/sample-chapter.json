@@ -1,0 +1,15 @@
+{
+  "title": "Riverstone",
+  "author": "Wen Yufan",
+  "language": "zh-CN",
+  "chapters": [
+    "# Chapter 1 — The Riverstone Inn\n\nThe morning mist had not yet lifted from the river.\n",
+    "# Chapter 2 — The Letter\n\nThree days later, the letter arrived — unsealed.\n",
+    "# Chapter 3 — The Return\n\nThe stranger was, of course, no stranger at all.\n"
+  ],
+  "expected_output": {
+    "mimetype": "application/epub+zip",
+    "chapter_xhtml_count": 3,
+    "opf_contains": ["Riverstone", "Wen Yufan"]
+  }
+}

@@ -20,7 +20,7 @@ from typing import Any
 
 from .state_machine import PRE_COMMIT_STATES, WorkflowState, can_commit_from
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 def _utc_now_compact() -> str:

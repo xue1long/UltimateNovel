@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "editor-docx",
+    "version": "1.0.0",
+    "description": "L6 Editor DOCX backend: emits publishable .docx + optional word/comments.xml for editorial review (novel-fusion Phase 3 W10)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "editor-docx",
+  "version": "1.0.0",
+  "layer": "L6",
+  "purpose": "L6 Editor DOCX backend: emits publishable .docx + optional word/comments.xml for editorial review (novel-fusion Phase 3 W10)",
+  "lineage": [
+    {
+      "project_id": "self",
+      "file_path": "src/editor_docx/backend.py",
+      "commit_sha": "<phase-3-w10>",
+      "license": { "spdx_id": "MIT", "evidence_path": "../../../LICENSE", "compatible": true },
+      "reuse": "none",
+      "notes": "Phase 3 W10 implementation. Built without python-docx/lxml; uses stdlib zipfile + hand-written OOXML shell. Source projects for DOCX (e.g. python-docx) are MIT, but per ADR-0003 §5.2 the DOCX format itself is the target and idea-only lineage applies."
+    }
+  ],
+  "public_api": {
+    "protocol": "docx",
+    "input_schema": {
+      "type": "object",
+      "required": ["chapter"],
+      "properties": {
+        "chapter": {
+          "type": "object",
+          "required": ["chapter_id", "body"],
+          "properties": {
+            "chapter_id": { "type": "string" },
+            "title": { "type": "string" },
+            "body": { "type": "string", "minLength": 1 },
+            "frontmatter": { "type": "object" },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["author", "text"],
+                "properties": {
+                  "author": { "type": "string" },
+                  "text": { "type": "string" },
+                  "anchor": { "type": "string", "description": "Inline text to anchor the comment on" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "output_path", "size_bytes"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "output_path": { "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "comment_count": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      { "module_id": "editor-markdown", "min_version": "0.1.0", "optional": true }
+    ],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    {
+      "rules_path": "harness.compatible_models",
+      "type": "array",
+      "default": ["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed", "claude-opus-4-6", "gpt-4.1-mini"],
+      "purpose": "Models allowed to invoke this backend at runtime (validation only)"
+    }
+  ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
+  "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
+    "dimensions": [
+      { "id": "docx-zip-magic",    "name": "ZIP magic PK\\x03\\x04 present",     "weight": 0.35, "threshold": 1.0, "evaluator": "rule-linter" },
+      { "id": "content-types-valid","name": "[Content_Types].xml present",        "weight": 0.2,  "threshold": 1.0, "evaluator": "rule-linter" },
+      { "id": "document-xml-valid", "name": "word/document.xml well-formed",      "weight": 0.25, "threshold": 1.0, "evaluator": "rule-linter" },
+      { "id": "comments-anchored",  "name": "Comments anchor to body text",       "weight": 0.2,  "threshold": 0.8, "evaluator": "rule-linter" }
+    ],
+    "min_pass_rate": 0.9
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/editor-docx/chapter_sample.json",
+        "golden_path": "scripts/__fixtures__/editor-docx/golden/chapter_sample.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_backend.py"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-editor-docx-init",
+    "snapshot_ref": "packages/editor-docx/snapshots/evolve-20260703-editor-docx-init/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-DOCX-001",
+        "description": "OOXML namespace mis-write yields invalid docx in Word/LibreOffice",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "Use deterministic OOXML shell validated by file contents and parsed via zipfile + xml.etree round-trip in test"
+      },
+      {
+        "id": "R-DOCX-002",
+        "description": "Comments with anchors not present in body silently dropped",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Comments without matched anchor are recorded but counted; not silently dropped; manifest documents the count"
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-03T18:30:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T18:30:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000002"
+  }
+}

@@ -1,7 +1,17 @@
 {
   "schema_version": "1.0.0",
+  "package": {
+    "name": "llm-adapter",
+    "version": "1.0.0",
+    "description": "Unified LLM provider abstraction over 9 protocols"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
   "module_id": "llm-adapter",
-  "version": "0.1.0-frame",
+  "version": "1.0.0",
   "layer": "L1",
   "purpose": "Unified LLM provider abstraction over 9 protocols",
   "lineage": [
@@ -65,7 +75,11 @@
     { "rules_path": "evolution_factory.novel_fusion.ai_tic_caps", "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"], "purpose": "novel-fusion Phase 0 默认 AI-tic 帽清单" },
     { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "严格许可证前缀清单,lineage 复用受控" }
   ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
   "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
     "dimensions": [
       { "id": "repetition",  "name": "Provider 错误重复检测", "weight": 0.4, "threshold": 0.95, "evaluator": "regex" },
       { "id": "ai-tic-caps", "name": "Prompt 注入安全",       "weight": 0.6, "threshold": 1.00, "evaluator": "rule-linter" }
@@ -82,6 +96,10 @@
     ],
     "regression_suite": "tests/test_stub.py"
   },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-llm-adapter-init",
+    "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+  },
   "risk": {
     "scenarios": [
       {
@@ -91,16 +109,20 @@
         "impact": "high",
         "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
       }
-    ],
-    "rollback": {
-      "vector": "executor:snapshot:rollback_to:<task_id>",
-      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
-    }
+    ]
   },
   "audit": {
     "fused_at": "2026-07-03T13:00:00Z",
     "fused_by": "skill-evolution-fusion",
-    "last_verified_at": "2026-07-03T13:00:00Z",
-    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "last_verified_at": "2026-07-04T00:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "v18_cleanup": {
+      "task_id": "V1.8.5",
+      "adr_ref": "ADR-0024 §7 (CHANGELOG [0.2.0-publish] → Triggers V1.8 item 5)",
+      "verified_at": "2026-07-04T00:00:00Z",
+      "verdict": "no-source-change; only tests/fixtures/stub_cache.json grew by 1 entry (deterministic StubProvider persist from W8 subagent D exercise of cover_prompt.from_bible)",
+      "api_stability": "preserved",
+      "circular_import_check": "pass (publishing-cover-scheduler imports llm_adapter lazily inside function body; no reverse import)"
+    }
   }
 }

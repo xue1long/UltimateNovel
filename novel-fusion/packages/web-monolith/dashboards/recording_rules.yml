@@ -1,0 +1,149 @@
+# Prometheus recording rules + long-term retention (V2.5 / ADR-0030).
+# ==========================================================================
+# Recording rules pre-aggregate frequently-queried expressions so the
+# Grafana dashboards + the Alertmanager don't re-evaluate the raw
+# histogram math every scrape.  Three retention tiers, each with its
+# own scrape_interval and metric_relabel_configs:
+#
+#   recording_tier_critical (60d retention)
+#       P0 metrics: ws_events_emitted_total, audit_emitted_total,
+#       rbac_deny_total, redis_bus_publish_total.
+#       Stored at 1m resolution for 60 days (Thanos / Cortex bucket).
+#
+#   recording_tier_normal (30d retention)
+#       SLO burn-rate metrics: slo:burn_rate:5m / 30m / 1h / 6h / 1d,
+#       slo:budget_remaining:30d, slo:compliance:30d.
+#       Stored at 1m resolution for 30 days.
+#
+#   recording_tier_debug (7d retention)
+#       High-cardinality metrics with chapter_id / project_id / endpoint
+#       labels: ws_event_delivery_latency_seconds, l3_commit_duration_seconds.
+#       Stored at 15s resolution for 7 days; chapter_id is stripped via
+#       metric_relabel_configs so we don't blow up the index.
+#
+# Downsampling (line 96): 5-minute rollup at 5x downsampling carries the
+# 30d → 90d long-tail retention window so the SRE team can still answer
+# "what was the burn rate in March?" without retaining full-resolution
+# samples.
+#
+# See dashboards/alertmanager.yml for the receiver that pages on these
+# signals, and dashboards/slo-budget-remaining.json for the consumer
+# dashboard.
+
+groups:
+  # ---------------------------------------------------------------------------
+  # Tier 1: critical (60d retention, 1m resolution)
+  # P0 metrics that drive pages.  Kept at full resolution for the
+  # entire 60-day window so we can correlate an on-call page with
+  # upstream events weeks after the fact.
+  # ---------------------------------------------------------------------------
+  - name: recording_tier_critical
+    interval: 1m
+    metric_relabel_configs:
+      # Drop dead label cardinality coming from upstream scrapers
+      # (e.g. duplicated ``instance`` joins).  Stripping here keeps the
+      # recording tier index lean.
+      - source_labels: [__name__]
+        regex: "ws_events_emitted_total|audit_emitted_total|rbac_deny_total|redis_bus_publish_total"
+        action: keep
+      - source_labels: [chapter_id]
+        regex: ".+"
+        action: drop  # strip high-cardinality chapter_id from P0 counters
+    rules:
+      - record: ws_events_emitted_rate:1m
+        expr: sum(rate(ws_events_emitted_total[1m]))
+      - record: audit_emitted_rate:1m
+        expr: sum(rate(audit_emitted_total[1m]))
+      - record: rbac_deny_rate:1m
+        expr: sum by (role) (rate(rbac_deny_total[1m]))
+      - record: redis_bus_publish_rate:1m
+        expr: sum(rate(redis_bus_publish_total[1m]))
+      - record: ws_events_emitted_total:60d
+        expr: sum_over_time(ws_events_emitted_total[60d])
+      - record: rbac_deny_total:60d
+        expr: sum_over_time(rbac_deny_total[60d])
+
+  # ---------------------------------------------------------------------------
+  # Tier 2: normal (30d retention, 1m resolution)
+  # SLO burn-rate + budget-remaining metrics that drive the SLO Overview
+  # dashboard.  These are computed once per minute and read by every
+  # panel; recording them here is the difference between a snappy
+  # dashboard and a slow one.
+  # ---------------------------------------------------------------------------
+  - name: recording_tier_normal
+    interval: 1m
+    metric_relabel_configs:
+      - source_labels: [chapter_id]
+        regex: ".+"
+        action: drop  # strip high-cardinality labels from SLO inputs
+    rules:
+      - record: slo:burn_rate:5m
+        expr: sum by (slo) (slo_burn_rate_window{window="5m"})
+      - record: slo:burn_rate:30m
+        expr: sum by (slo) (slo_burn_rate_window{window="30m"})
+      - record: slo:burn_rate:1h
+        expr: sum by (slo) (slo_burn_rate_window{window="1h"})
+      - record: slo:burn_rate:6h
+        expr: sum by (slo) (slo_burn_rate_window{window="6h"})
+      - record: slo:burn_rate:1d
+        expr: sum by (slo) (slo_burn_rate_window{window="1d"})
+      - record: slo:burn_rate:30d
+        expr: sum by (slo) (slo_burn_rate_window{window="30d"})
+      - record: slo:budget_remaining:30d
+        expr: 1 - (sum by (slo) (slo_error_budget_consumed:30d) / sum by (slo) (slo_error_budget_total:30d))
+      - record: slo:compliance:30d
+        expr: sum by (slo) (slo_compliance_ratio)
+
+  # ---------------------------------------------------------------------------
+  # Tier 3: debug (7d retention, 15s resolution)
+  # High-cardinality metrics with chapter_id / project_id / endpoint
+  # labels.  Kept short because every label combination bloats the
+  # index; chapter_id is stripped via metric_relabel_configs above so
+  # the recording rule consumes the rolled-up stream instead of the raw
+  # per-chapter histogram.
+  # ---------------------------------------------------------------------------
+  - name: recording_tier_debug
+    interval: 15s
+    metric_relabel_configs:
+      - source_labels: [chapter_id]
+        regex: ".+"
+        action: labeldrop
+      - source_labels: [project_id]
+        regex: ".+"
+        action: labeldrop
+    rules:
+      - record: ws_event_delivery_latency_seconds:p99:5m
+        expr: histogram_quantile(0.99, sum by (le) (rate(ws_event_delivery_latency_seconds_bucket[5m])))
+      - record: ws_event_delivery_latency_seconds:p99:1h
+        expr: histogram_quantile(0.99, sum by (le) (rate(ws_event_delivery_latency_seconds_bucket[1h])))
+      - record: l3_commit_duration_seconds:p99:5m
+        expr: histogram_quantile(0.99, sum by (le) (rate(l3_commit_duration_seconds_bucket[5m])))
+      - record: ws_queue_depth:max:5m
+        expr: max(ws_queue_depth)
+
+  # ---------------------------------------------------------------------------
+  # Downsampling: 5-minute rollup at 5x downsampling
+  # Carries the 30d → 90d long-tail retention window so the SRE team
+  # can still answer "what was the burn rate in March?" without
+  # retaining full-resolution samples.  Thanos / Cortex rule:
+  #   create: 5m_bucket
+  #   replicate: 5
+  #   reduce_resolution: 5m
+  # ---------------------------------------------------------------------------
+  - name: recording_downsampling_5m_5x
+    interval: 5m
+    metric_relabel_configs:
+      - source_labels: [chapter_id]
+        regex: ".+"
+        action: labeldrop
+    rules:
+      - record: slo:burn_rate:5m_rollup
+        expr: avg_over_time(slo:burn_rate:5m[5m])
+      - record: slo:burn_rate:30m_rollup
+        expr: avg_over_time(slo:burn_rate:30m[5m])
+      - record: slo:compliance:30d_rollup
+        expr: avg_over_time(slo:compliance:30d[5m])
+      - record: ws_events_emitted_rate:5m_rollup
+        expr: avg_over_time(ws_events_emitted_rate:1m[5m])
+      - record: rbac_deny_rate:5m_rollup
+        expr: avg_over_time(rbac_deny_rate:1m[5m])

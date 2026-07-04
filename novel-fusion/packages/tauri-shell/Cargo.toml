@@ -1,0 +1,82 @@
+[package]
+name = "novel-fusion-tauri-shell"
+version = "0.2.0-frame"
+description = "Tauri 2 desktop + mobile shell that hosts the V1.6/V2.2/V2.3 novel-fusion PyInstaller binary + frontend dist (novel-fusion V1.7 Phase 5 S1, V2.3 mobile companion)"
+license = "MIT"
+authors = ["skill-evolution-fusion <fusion@skill-evolution.local>"]
+edition = "2021"
+rust-version = "1.75"
+publish = false
+
+[lib]
+name = "tauri_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "novel-fusion-tauri-shell"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util"] }
+
+# Sidecar (R3) needs SHA-256 verification. `sha2` is a pure-Rust impl
+# with zero deps; `hex` is similarly lean. Both are optional — the
+# modules compile even without them via the `sidecar-crypto` feature
+# which is OFF by default to keep the default-build tree small.
+sha2 = { version = "0.10", optional = true }
+hex = { version = "0.4", optional = true }
+
+# File association (R2) downloads nothing by default; the HTTP path is
+# gated on `tauri-runtime` (which also brings the rest of Tauri into
+# scope). When the runtime feature is OFF, dispatch returns a stub
+# `DispatchOutcome` so `cargo test` stays offline-safe.
+ureq = { version = "2", features = ["json"], optional = true }
+
+# V2.3 mobile companion (subagent N) — Capacitor plugin bridge. The
+# Cargo side does NOT bundle Capacitor itself (Capacitor is a JS
+# runtime layer; Tauri is the native shell). We only compile the
+# `mobile` module when `tauri-mobile` is enabled so the default build
+# stays display-free. The mobile bridge merely exposes a Rust API that
+# the JS-side `mobile.js` calls through Tauri's `invoke` channel.
+serde_derive_state = { version = "0.6", optional = true }
+
+[dev-dependencies]
+# Smoke tests are pure stdlib to avoid pulling a heavy dev-deps tree.
+
+[features]
+# This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]
+# W2 gate: when enabled, main.rs invokes tauri::Builder::default().run().
+# Disabled by default so `cargo check` / `cargo test` succeed without a
+# display / WebView2 runtime.
+tauri-runtime = ["dep:ureq"]
+# Brings in sha2 + hex for sidecar SHA-256 verification. Default OFF so
+# the offline `cargo check` doesn't have to fetch extra crates.
+sidecar-crypto = ["dep:sha2", "dep:hex"]
+
+# V2.3 mobile companion — surface the iOS / Android entry points in
+# `src/mobile/mod.rs`. Off by default so `cargo check` / `cargo test`
+# remain Windows / display-free. Apple-side builds additionally need
+# `cargo-tauri-xcode` + an iOS toolchain.
+tauri-mobile = ["dep:serde_derive_state"]
+
+# Sub-features for cross-platform guards inside src/mobile/ — they
+# compile the matching platform-specific entry even when the umbrella
+# `tauri-mobile` feature is off (so `cargo test` can exercise the
+# dispatch logic without a toolchain).
+mobile-ios = []
+mobile-android = []
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,0 +1,19 @@
+# Grafana datasource provisioning for novel-fusion (V1.9 / ADR-0026 §3.3).
+#
+# This file is auto-loaded by Grafana on container boot; the
+# Prometheus datasource appears in the data picker with no operator
+# action.  If you change the Prometheus URL (e.g. switch to a remote
+# cluster), update ``url`` here and restart the grafana container.
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      httpMethod: POST

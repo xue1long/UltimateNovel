@@ -1,0 +1,8 @@
+{
+  "ts": "2026-07-03T19:00:00Z",
+  "task_id": "evolve-fixture-1",
+  "chapter_id": "ch_fixture",
+  "state_from": "draft",
+  "state_to": "review",
+  "actor": "L3-workflow-engine"
+}

@@ -55,7 +55,7 @@ from .providers import (
     resolve_provider,
 )
 
-__version__ = "0.2.0"  # W2 implementation
+__version__ = "1.0.0"  # V2.0.0 stable (per ADR-0027)
 
 __all__ = [
     # core

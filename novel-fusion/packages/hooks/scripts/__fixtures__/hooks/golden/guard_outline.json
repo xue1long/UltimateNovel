@@ -1,0 +1,7 @@
+{
+  "event": "guard-outline-before-prose",
+  "block_on_missing_outline": true,
+  "block_on_missing_pacing": true,
+  "outline_must_have_chapter_heading_pattern": "^#{1,3}\\s+Chapter\\s+\\d+\\s*:?",
+  "pacing_must_be_non_empty_object_or_array": true
+}

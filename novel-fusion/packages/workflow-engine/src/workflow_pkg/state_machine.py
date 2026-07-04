@@ -17,7 +17,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import FrozenSet
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 class WorkflowState(str, Enum):

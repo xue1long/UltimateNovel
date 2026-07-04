@@ -1,0 +1,27 @@
+{
+  "required_parts": [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "word/_rels/document.xml.rels",
+    "word/document.xml",
+    "word/styles.xml",
+    "word/comments.xml"
+  ],
+  "document_xml_must_contain": [
+    "Prologue",
+    "Heading1",
+    "echoed",
+    "First beat",
+    "Open gate",
+    "ListBullet",
+    "ListNumber",
+    "CodeBlock"
+  ],
+  "comments_part_must_contain": [
+    "<w:comment",
+    "w:author=\"Reviewer\"",
+    "w:author=\"Editor\"",
+    "w:author=\"Self\"",
+    "Strong opening."
+  ]
+}

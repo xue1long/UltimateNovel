@@ -1,0 +1,657 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "uid": "novel-fusion-tenant-dashboard",
+  "title": "Novel-Fusion Per-Tenant Analytics (V2.6)",
+  "tags": [
+    "novel-fusion",
+    "v2.6",
+    "tenant",
+    "analytics",
+    "per-tenant"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        }
+      },
+      {
+        "name": "tenant_id",
+        "type": "textbox",
+        "label": "Tenant ID",
+        "description": "V2.6 task 2 — tenant scoping is enforced at the request level (request.state.tenant_id via TenantMiddleware). This template variable lets operators view the same dashboard for any tenant without manually editing label filters.",
+        "current": {
+          "text": "default",
+          "value": "default"
+        },
+        "hide": 0
+      },
+      {
+        "name": "plan",
+        "type": "textbox",
+        "label": "Plan tier",
+        "description": "free / pro / enterprise — drives the panel gating logic in the SPA.",
+        "current": {
+          "text": "pro",
+          "value": "pro"
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Usage Summary (current 24h)",
+      "description": "FREE plan sees 5 panels; PRO 10; ENTERPRISE 20.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "blue", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "graphMode": "area",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(chat_total{tenant=~\"$tenant_id\"}[24h]))",
+          "legendFormat": "LLM calls (24h)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Storage Bytes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "blue", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "expr": "sum(storage_bytes{tenant=~\"$tenant_id\"})",
+          "legendFormat": "Tenant storage",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Chapter Count",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "blue", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "expr": "sum(tenant_chapter_count{tenant=~\"$tenant_id\"})",
+          "legendFormat": "Chapters",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "SLO Burn Rate (last 7d)",
+      "description": "FREE plan window = 7d. Promotion to PRO/ENTERPRISE requires Grafana template variable swap to now-30d/now-90d.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 20
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max"]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "slo:burn_rate:1d{tenant=~\"$tenant_id\", slo=~\"WS_EVENT_DELIVERY|PUBLISHING_PIPELINE|L3_COMMIT_GATE|WS_QUEUE_DEPTH|CORE_BODY_AUDIT\"}",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Top 3 Active Alerts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"displayName": "Activated at", "desc": true}]
+      },
+      "targets": [
+        {
+          "expr": "ALERTS{tenant=~\"$tenant_id\", alertstate=\"firing\"}",
+          "instant": true,
+          "refId": "A",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Recent Commits",
+      "datasource": {
+        "type": "loki",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": false,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "expr": "{tenant=~\"$tenant_id\"} |= \"chapter-committed\"",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "bargauge",
+      "title": "Voice MOS Leaderboard (PRO+)",
+      "description": "PRO plan adds panels 7-10. ENTERPRISE plan adds panels 11-20 (per-region latency, custom query, real-time stream, multi-tenant compare).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "max": 5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 3},
+              {"color": "green", "value": 4}
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "expr": "avg by (voice_id) (voice_mos_score{tenant=~\"$tenant_id\"})",
+          "legendFormat": "{{voice_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "AB Test Results (PRO+)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"displayName": "Conversion", "desc": true}]
+      },
+      "targets": [
+        {
+          "expr": "ab_test_conversion_rate{tenant=~\"$tenant_id\"}",
+          "instant": true,
+          "refId": "A",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "SLO History 30d (PRO+)",
+      "description": "PRO plan retention = 30d. ENTERPRISE renders this with now-90d.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth"
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["mean"]
+        }
+      },
+      "targets": [
+        {
+          "expr": "avg_over_time(slo:burn_rate:30d{tenant=~\"$tenant_id\"}[30d])",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "CSV Exports Used Today (PRO+)",
+      "description": "Daily export count vs. plan tier cap (10/hour enforced server-side).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 8},
+              {"color": "red", "value": 10}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(analytics_export_csv_total{tenant=~\"$tenant_id\"}[1h]))",
+          "legendFormat": "exports (1h)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "heatmap",
+      "title": "Per-Region Latency Heatmap (ENTERPRISE)",
+      "description": "ENTERPRISE plan adds panels 11-20.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 42
+      },
+      "options": {
+        "calculate": false,
+        "yAxis": {
+          "axisPlacement": "left",
+          "unit": "s",
+          "decimals": 2
+        },
+        "color": {
+          "mode": "scheme",
+          "scheme": "Spectral",
+          "exponent": 0.5,
+          "fill": "dark-orange",
+          "scale": "exponential",
+          "steps": 64,
+          "reverse": true
+        },
+        "tooltip": {
+          "show": true,
+          "showHistogram": false
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (le, region) (rate(ws_event_delivery_latency_seconds_bucket{tenant=~\"$tenant_id\"}[5m]))",
+          "format": "heatmap",
+          "legendFormat": "{{region}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "ENTERPRISE-only panels",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 51
+      },
+      "collapsed": true,
+      "panels": [
+        {
+          "id": 13,
+          "type": "text",
+          "title": "Custom Query Builder (ENTERPRISE)",
+          "gridPos": {"h": 6, "w": 24, "x": 0, "y": 52},
+          "options": {
+            "mode": "markdown",
+            "content": "# Custom Query Builder\n\nENTERPRISE tenants can author arbitrary PromQL queries against their tenant-scoped metrics.\nRate limit: per `PlanFeatures.max_custom_queries_per_day` (-1 = unlimited).\nAll queries must include `{tenant=\"$tenant_id\"}` — the SPA appends it automatically when this template variable is set."
+          }
+        },
+        {
+          "id": 14,
+          "type": "logs",
+          "title": "Real-Time Event Stream (ENTERPRISE)",
+          "gridPos": {"h": 9, "w": 24, "x": 0, "y": 58},
+          "datasource": {"type": "loki", "uid": "${ds}"},
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": true,
+            "enableLogDetails": true
+          },
+          "targets": [
+            {
+              "expr": "{tenant=~\"$tenant_id\"}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "type": "table",
+          "title": "Multi-Tenant Comparison (anonymised, ENTERPRISE)",
+          "gridPos": {"h": 9, "w": 24, "x": 0, "y": 67},
+          "datasource": {"type": "prometheus", "uid": "${ds}"},
+          "options": {
+            "showHeader": true,
+            "sortBy": [{"displayName": "p99 latency", "desc": true}]
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum by (le, tenant_hash) (rate(ws_event_delivery_latency_seconds_bucket{plan=\"enterprise\"}[5m])))",
+              "instant": true,
+              "refId": "A",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "type": "stat",
+          "title": "Real-Time Active WS Subscribers (ENTERPRISE)",
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 76},
+          "datasource": {"type": "prometheus", "uid": "${ds}"},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [{"color": "green", "value": null}]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum(active_ws_subscribers{tenant=~\"$tenant_id\"})",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "type": "stat",
+          "title": "Daily LLM Calls (ENTERPRISE)",
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 76},
+          "datasource": {"type": "prometheus", "uid": "${ds}"},
+          "fieldConfig": {
+            "defaults": {"unit": "short"}
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(chat_total{tenant=~\"$tenant_id\"}[24h]))",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "type": "stat",
+          "title": "Daily Published Runs (ENTERPRISE)",
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 76},
+          "datasource": {"type": "prometheus", "uid": "${ds}"},
+          "fieldConfig": {
+            "defaults": {"unit": "short"}
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(publishing_events_total{tenant=~\"$tenant_id\", kind=\"pdf-exported\", success=\"1\"}[24h]))",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "type": "timeseries",
+          "title": "Tenant SLA Compliance Trend (ENTERPRISE)",
+          "gridPos": {"h": 9, "w": 12, "x": 0, "y": 82},
+          "datasource": {"type": "prometheus", "uid": "${ds}"},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {"drawStyle": "line", "fillOpacity": 10}
+            }
+          },
+          "options": {
+            "legend": {"displayMode": "list", "placement": "bottom"}
+          },
+          "targets": [
+            {
+              "expr": "1 - slo:burn_rate:30d{tenant=~\"$tenant_id\"}",
+              "legendFormat": "{{slo}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "type": "text",
+          "title": "Panel Reference (ENTERPRISE)",
+          "gridPos": {"h": 9, "w": 12, "x": 12, "y": 82},
+          "options": {
+            "mode": "markdown",
+            "content": "# Panel Tiers\n\n- **FREE (panels 1-6)**: usage summary, 7d SLO burn rate, top alerts, recent commits.\n- **PRO (panels 1-10)**: + voice MOS leaderboard, AB test results, 30d SLO history, CSV export counter.\n- **ENTERPRISE (panels 1-20)**: + per-region latency heatmap, custom query builder, real-time event stream, multi-tenant comparison, real-time subscriber count, daily LLM calls, daily published runs, 90d SLA compliance trend.\n\nTenant filter is enforced at the request level by `web_monolith.tenancy.middleware.TenantMiddleware`. See `novel-fusion/docs/deployment.md` Path P for the per-tenant analytics deployment guide."
+          }
+        }
+      ]
+    }
+  ],
+  "tags_published": "novel-fusion,v2.6,tenant,analytics,per-tenant",
+  "audit": {
+    "loaded_at": "2026-07-04T20:00:00Z",
+    "loaded_by": "skill-evolution-fusion",
+    "v26_added_at": "2026-07-04T20:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+  }
+}

@@ -1,0 +1,67 @@
+# Novel-Fusion Web Monolith — Phase 4 W5 systemd unit
+#
+# Install:
+#     sudo useradd --create-home --shell /bin/bash nf
+#     sudo install -m 0644 \
+#         deploy/systemd/novel-fusion-web.service \
+#         /etc/systemd/system/novel-fusion-web.service
+#     sudo systemctl daemon-reload
+#     sudo systemctl enable --now novel-fusion-web.service
+#
+# View logs:
+#     journalctl -u novel-fusion-web -f
+#
+# Status:
+#     systemctl status novel-fusion-web
+#
+# Restart:
+#     sudo systemctl restart novel-fusion-web
+#
+# Per ADR-0022 §6.2 this unit is "Linux 守护进程(可选)" — only deploy
+# when Docker isn't available.  Docker is the recommended path.
+
+[Unit]
+Description=novel-fusion Web Monolith (Phase 4 W5)
+Documentation=https://github.com/skill-evolution-studio/novel-fusion
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nf
+Group=nf
+WorkingDirectory=/opt/novel-fusion
+Environment="PYTHONUNBUFFERED=1"
+Environment="NOVEL_FUSION_PROJECTS_ROOT=/home/nf/.novel-fusion/projects"
+# Adjust the python path if uvicorn isn't on the system PATH.
+ExecStart=/opt/novel-fusion/.venv/bin/uvicorn web_monolith.main:app \
+    --host 127.0.0.1 --port 8765 \
+    --proxy-headers --forwarded-allow-ips=127.0.0.1
+ExecReload=/bin/kill -HUP $MAINPID
+
+# Auto-restart on failure with exponential-ish back-off (capped 5min).
+Restart=on-failure
+RestartSec=5s
+
+# Hardening — drop privileges further once uvicorn is bound.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/nf/.novel-fusion
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+# Resource caps — adjust to host capacity.
+LimitNOFILE=65536
+LimitNPROC=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -22,7 +22,7 @@ Public API:
 
 from .evaluator import Evaluator, GateResult
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "Evaluator",

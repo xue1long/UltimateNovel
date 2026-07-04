@@ -1,0 +1,1 @@
+"""Empty init so pytest treats tests/ as a package (allows shared fixtures)."""

@@ -12,8 +12,8 @@ def test_phase1_import_succeeds():
     """The package imports without raising and exposes the public API."""
     import llm_adapter
 
-    # Version is the Phase 1 marker (0.2.0+).
-    assert llm_adapter.__version__.startswith("0.2")
+    # Version is the V2.0.0 stable marker (post-semver bump).
+    assert llm_adapter.__version__.startswith("1.")
 
     # Core types are reachable from the top-level import.
     assert hasattr(llm_adapter, "ChatRequest")

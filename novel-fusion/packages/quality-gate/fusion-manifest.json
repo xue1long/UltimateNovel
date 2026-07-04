@@ -1,7 +1,17 @@
 {
   "schema_version": "1.0.0",
+  "package": {
+    "name": "quality-gate",
+    "version": "1.0.0",
+    "description": "8-dim chapter acceptance gate from novelforge-agent, with xt 25-rule and autonovel slop-score stub points"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
   "module_id": "quality-gate",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "layer": "L5",
   "purpose": "8-dim chapter acceptance gate from novelforge-agent, with xt 25-rule and autonovel slop-score stub points",
   "lineage": [
@@ -72,7 +82,11 @@
       "purpose": "AI-tic caps referenced for xt 25-rule stub (Phase 4 integration)"
     }
   ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
   "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
     "dimensions": [
       { "id": "required-beats",          "name": "Required beats",               "weight": 0.15, "threshold": 0.70, "evaluator": "heuristic" },
       { "id": "narrative-progress",      "name": "Narrative progress",           "weight": 0.10, "threshold": 0.70, "evaluator": "heuristic" },
@@ -88,6 +102,10 @@
   "tests": {
     "fixtures": [],
     "regression_suite": "tests/test_evaluator.py"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-quality-gate-init",
+    "snapshot_ref": "packages/quality-gate/snapshots/evolve-20260703-quality-gate-init/merged.md"
   },
   "risk": {
     "scenarios": [
@@ -105,16 +123,12 @@
         "impact": "medium",
         "mitigation": "narrative_progress returns 0.5 for empty input; all dims handle edge cases"
       }
-    ],
-    "rollback": {
-      "vector": "executor:snapshot:rollback_to:evolve-20260703-quality-gate-init",
-      "snapshot_ref": "packages/quality-gate/snapshots/evolve-20260703-quality-gate-init/merged.md"
-    }
+    ]
   },
   "audit": {
     "fused_at": "2026-07-03T17:00:00Z",
     "fused_by": "skill-evolution-fusion",
     "last_verified_at": "2026-07-03T17:00:00Z",
-    "source_aggregate_hash": "sha256:5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f"
+    "source_aggregate_hash": "e9bed86c64f2e874ec1f29baef11bf2a4c5d11d19ad9c47046c3d9c795b39875"
   }
 }

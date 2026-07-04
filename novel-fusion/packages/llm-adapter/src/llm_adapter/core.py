@@ -27,7 +27,7 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 
 # ---------------------------------------------------------------------------

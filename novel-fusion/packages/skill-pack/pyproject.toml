@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-skill-pack"
+version = "1.0.0"
+description = "L7 Skill Pack — MCP transport, Obsidian bridge, theme agent, 37 genre templates (Phase 4 W6)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "mcp", "skill-pack", "model-context-protocol", "phase-4"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    # The MCP server reuses the FastAPI app via in-process dispatch, so we
+    # depend on the monolith directly.  No version pin — it's a sibling
+    # package installed editable alongside.
+    "novel-fusion-web-monolith>=0.1.0a1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[project.scripts]
+# Console entry: ``novel-fusion-mcp serve`` starts the stdio JSON-RPC
+# MCP server (Phase 4 W6).
+novel-fusion-mcp = "novel_fusion_skill_pack.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["novel_fusion_skill_pack*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+addopts = "-ra -q"

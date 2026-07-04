@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  mobile.html — entry point for the V2.3 mobile companion webview.
+
+  Reuses the V2.2 web-monolith frontend dist bundle (see
+  packages/tauri-shell/tauri.conf.json -> `app.windows[1].url`).
+  Capacitor registers the plugins listed in mobile.js; the
+  touch-optimized layout switches on when `window.mobile` is set
+  (Tauri's mobile window label).
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1f2937" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="novel-fusion" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./mobile.css" />
+  <title>novel-fusion · mobile</title>
+</head>
+<body>
+  <div id="app" class="mobile-shell-root">
+    <header class="mobile-header">
+      <h1 class="mobile-header-title">novel-fusion</h1>
+      <span class="mobile-header-version" id="mobile-version">v0.2.0-frame</span>
+    </header>
+    <main id="mobile-main" class="mobile-main">
+      <noscript>This mobile companion requires JavaScript.</noscript>
+      <p class="mobile-loading">Loading mobile companion…</p>
+    </main>
+    <nav class="mobile-bottom-nav" role="tablist" aria-label="Primary">
+      <button class="mobile-tab" data-tab="editor" role="tab" aria-selected="true">
+        <span class="mobile-tab-label">Editor</span>
+      </button>
+      <button class="mobile-tab" data-tab="chapters" role="tab" aria-selected="false">
+        <span class="mobile-tab-label">Chapters</span>
+      </button>
+      <button class="mobile-tab" data-tab="settings" role="tab" aria-selected="false">
+        <span class="mobile-tab-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+  <script type="module" src="./mobile.js"></script>
+</body>
+</html>

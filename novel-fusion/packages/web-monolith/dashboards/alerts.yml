@@ -1,0 +1,341 @@
+# Prometheus alert rules for the novel-fusion observability stack.
+# ==========================================================================
+# V1.9 baseline (ADR-0026 §3.4) — five threshold-style alerts covering the
+# V1.9 SLA budget:
+#
+#   1. WSQueueDepthTooHigh         — any WS subscriber queue > 1000 for 5m
+#   2. L3CommitTooSlow             — p95 l3_commit_duration > 5s for 10m
+#   3. RedisBusDisconnected        — publish=0 while events keep emitting
+#   4. PublishingPipelineFailure   — any kind has failure rate > 10%/5m
+#   5. QualityGateBlockStorm       — quality_gate verdict "block" > 1/s for 5m
+#
+# V2.2 (ADR-0029 §3.2) — added SLO burn-rate alerts.  Five SLOs, ten
+# multi-window multi-burn-rate alert rules (CORE_BODY_AUDIT gets one P0
+# "any violation in 1h" rule only — the SLO target is 1.0, so the budget
+# is zero and the burn-rate formula degenerates).  All V2.2 SLO alerts
+# carry a `runbook_url` annotation linking to docs/runbooks/<name>.md and
+# a `severity` label routed P0=page / P1=ticket / P2=digest by Alertmanager
+# (see severity_routes below).
+#
+# The full source of truth for SLOs lives in
+# `packages/web-monolith/observability/slos.py`; the rules below were
+# generated from that catalog at V2.2 release time.
+#
+# Severity routing (added V2.2 / ADR-0029):
+#   * P0 → page on-call (immediate)
+#   * P1 → ticket within 1h
+#   * P2 → daily digest
+#
+# Wiring to ops Slack / PagerDuty is via the Prometheus ``alertmanager``
+# stanza in docker-compose.
+
+groups:
+  # -------------------------------------------------------------------------
+  # V1.9 baseline (kept unchanged for backward compatibility)
+  # -------------------------------------------------------------------------
+  - name: novel-fusion-v1.9
+    interval: 30s
+    rules:
+      - alert: WSQueueDepthTooHigh
+        expr: max(ws_queue_depth) > 1000
+        for: 5m
+        labels:
+          severity: warning
+          team: web-monolith
+        annotations:
+          summary: "WS subscriber queue depth above 1000"
+          description: |
+            ws_queue_depth has been above 1000 for 5 minutes on at least
+            one (project_id, chapter_id) bucket.  Indicates a stuck
+            WebSocket consumer or an emit flood from the publishing
+            pipeline (ADR-0024 §6).  Check the "WS EventBus Rate" and
+            "WS Queue Depth" panels on the novel-fusion-overview dashboard.
+          runbook_url: docs/runbooks/ws-queue-depth-high.md
+
+      - alert: L3CommitTooSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(l3_commit_duration_seconds_bucket[5m]))) > 5
+        for: 10m
+        labels:
+          severity: warning
+          team: web-monolith
+        annotations:
+          summary: "L3 commit p95 latency above 5s"
+          description: |
+            l3_commit_duration_seconds p95 > 5s for 10 minutes.  The
+            workflow-engine commit gate is the hot path; investigate
+            filesystem latency, state.json contention, and the L2
+            adapter's atomic_write.py implementation.
+          runbook_url: docs/runbooks/l3-commit-gate-slow.md
+
+      - alert: RedisBusDisconnected
+        expr: rate(redis_bus_publish_total[1m]) == 0 and rate(ws_events_emitted_total[1m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          team: web-monolith
+        annotations:
+          summary: "Redis EventBus has stopped publishing"
+          description: |
+            redis_bus_publish_total is flat at 0 while ws_events_emitted_total
+            is still incrementing.  The RedisEventBus has silently
+            disconnected (DNS, auth, broker OOM).  Cross-worker fan-out
+            is broken — check the ``novel-fusion-redis`` container.
+          runbook_url: docs/runbooks/ws-event-delivery-slow.md
+
+      - alert: PublishingPipelineFailure
+        expr: sum by (kind) (rate(publishing_events_total{success="false"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: publishing
+        annotations:
+          summary: "Publishing pipeline failure rate above 0.1/s"
+          description: |
+            publishing_events_total{success="false"} exceeded 0.1 events/s
+            for the {{ $labels.kind }} kind.  See the "Publishing Pipeline
+            P95 Duration" heatmap on the overview dashboard.
+          runbook_url: docs/runbooks/publishing-pipeline-slow.md
+
+      - alert: QualityGateBlockStorm
+        expr: sum by (dimension) (rate(quality_gate_verdicts_total{verdict="block"}[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          team: quality-gate
+        annotations:
+          summary: "Quality Gate is issuing >1 block verdict/s"
+          description: |
+            quality_gate_verdicts_total{verdict="block"} exceeded 1/s for
+            the {{ $labels.dimension }} dimension.  Likely a sudden
+            content-class regression — review the failing chapter batches.
+          runbook_url: docs/runbooks/l3-commit-gate-slow.md
+
+  # -------------------------------------------------------------------------
+  # V2.2 SLO burn-rate alerts (ADR-0029 §3.2).
+  # Source of truth: observability/slos.py::SLO_CATALOG.
+  # -------------------------------------------------------------------------
+  - name: novel-fusion-v2.2-slo-burn-rates
+    interval: 30s
+    rules:
+      # ---- WS_EVENT_DELIVERY (99.5% / 200ms over 30d) -----------------------
+      - alert: SloWsEventDeliveryFastBurn
+        expr: |
+          (
+            sum(rate(ws_event_delivery_latency_seconds_bucket{le="0.2"}[5m]))
+              < (1 - 14.4 * (1 - 0.995))
+            and
+            sum(rate(ws_event_delivery_latency_seconds_bucket{le="0.2"}[1h]))
+              < (1 - 14.4 * (1 - 0.995))
+          )
+        for: 2m
+        labels:
+          severity: p0
+          slo: ws_event_delivery
+          team: web-monolith
+        annotations:
+          summary: "WS_EVENT_DELIVERY fast-burn (14.4x over 1h)"
+          description: |
+            WS event delivery is consuming SLO budget at >14.4x the linear rate.
+            Pages on-call. See docs/runbooks/ws-event-delivery-slow.md.
+          runbook_url: docs/runbooks/ws-event-delivery-slow.md
+          slo_target: "0.995"
+      - alert: SloWsEventDeliverySlowBurn
+        expr: |
+          (
+            sum(rate(ws_event_delivery_latency_seconds_bucket{le="0.2"}[30m]))
+              < (1 - 6 * (1 - 0.995))
+            and
+            sum(rate(ws_event_delivery_latency_seconds_bucket{le="0.2"}[6h]))
+              < (1 - 6 * (1 - 0.995))
+          )
+        for: 5m
+        labels:
+          severity: p1
+          slo: ws_event_delivery
+          team: web-monolith
+        annotations:
+          summary: "WS_EVENT_DELIVERY slow-burn (6x over 6h)"
+          description: |
+            WS event delivery is consuming SLO budget at >6x the linear rate.
+            Tickets within 1h. See docs/runbooks/ws-event-delivery-slow.md.
+          runbook_url: docs/runbooks/ws-event-delivery-slow.md
+          slo_target: "0.995"
+
+      # ---- PUBLISHING_PIPELINE (95% / kind-aware latency budget over 30d) ---
+      - alert: SloPublishingPipelineFastBurn
+        expr: |
+          (
+            sum by (kind) (rate(publishing_pipeline_duration_seconds_bucket{kind=~"latex|epub|tts",le="30"}[5m]))
+              < (1 - 14.4 * (1 - 0.95))
+            and
+            sum by (kind) (rate(publishing_pipeline_duration_seconds_bucket{kind=~"latex|epub|tts",le="30"}[1h]))
+              < (1 - 14.4 * (1 - 0.95))
+          )
+        for: 2m
+        labels:
+          severity: p0
+          slo: publishing_pipeline
+          team: publishing
+        annotations:
+          summary: "PUBLISHING_PIPELINE fast-burn (14.4x over 1h) for {{ $labels.kind }}"
+          description: |
+            {{ $labels.kind }} publishing pipeline is consuming SLO budget at >14.4x the linear rate.
+            Pages on-call. See docs/runbooks/publishing-pipeline-slow.md.
+          runbook_url: docs/runbooks/publishing-pipeline-slow.md
+          slo_target: "0.95"
+      - alert: SloPublishingPipelineSlowBurn
+        expr: |
+          (
+            sum by (kind) (rate(publishing_pipeline_duration_seconds_bucket{kind=~"latex|epub|tts",le="30"}[30m]))
+              < (1 - 6 * (1 - 0.95))
+            and
+            sum by (kind) (rate(publishing_pipeline_duration_seconds_bucket{kind=~"latex|epub|tts",le="30"}[6h]))
+              < (1 - 6 * (1 - 0.95))
+          )
+        for: 5m
+        labels:
+          severity: p1
+          slo: publishing_pipeline
+          team: publishing
+        annotations:
+          summary: "PUBLISHING_PIPELINE slow-burn (6x over 6h) for {{ $labels.kind }}"
+          description: |
+            {{ $labels.kind }} publishing pipeline is consuming SLO budget at >6x the linear rate.
+            Tickets within 1h. See docs/runbooks/publishing-pipeline-slow.md.
+          runbook_url: docs/runbooks/publishing-pipeline-slow.md
+          slo_target: "0.95"
+
+      # ---- L3_COMMIT_GATE (99% / 500ms over 30d) ---------------------------
+      - alert: SloL3CommitGateFastBurn
+        expr: |
+          (
+            sum(rate(l3_commit_duration_seconds_bucket{le="0.5"}[5m]))
+              < (1 - 14.4 * (1 - 0.99))
+            and
+            sum(rate(l3_commit_duration_seconds_bucket{le="0.5"}[1h]))
+              < (1 - 14.4 * (1 - 0.99))
+          )
+        for: 2m
+        labels:
+          severity: p0
+          slo: l3_commit_gate
+          team: web-monolith
+        annotations:
+          summary: "L3_COMMIT_GATE fast-burn (14.4x over 1h)"
+          description: |
+            L3 commit gate is consuming SLO budget at >14.4x the linear rate.
+            Pages on-call. See docs/runbooks/l3-commit-gate-slow.md.
+          runbook_url: docs/runbooks/l3-commit-gate-slow.md
+          slo_target: "0.99"
+      - alert: SloL3CommitGateSlowBurn
+        expr: |
+          (
+            sum(rate(l3_commit_duration_seconds_bucket{le="0.5"}[30m]))
+              < (1 - 6 * (1 - 0.99))
+            and
+            sum(rate(l3_commit_duration_seconds_bucket{le="0.5"}[6h]))
+              < (1 - 6 * (1 - 0.99))
+          )
+        for: 5m
+        labels:
+          severity: p1
+          slo: l3_commit_gate
+          team: web-monolith
+        annotations:
+          summary: "L3_COMMIT_GATE slow-burn (6x over 6h)"
+          description: |
+            L3 commit gate is consuming SLO budget at >6x the linear rate.
+            Tickets within 1h. See docs/runbooks/l3-commit-gate-slow.md.
+          runbook_url: docs/runbooks/l3-commit-gate-slow.md
+          slo_target: "0.99"
+
+      # ---- WS_QUEUE_DEPTH (99% / depth < 100 over 30d) ---------------------
+      - alert: SloWsQueueDepthFastBurn
+        expr: |
+          (
+            sum(rate(ws_queue_depth[5m])) > 100 * (1 - 0.99) * 14.4
+            and
+            sum(rate(ws_queue_depth[1h])) > 100 * (1 - 0.99) * 14.4
+          )
+        for: 2m
+        labels:
+          severity: p0
+          slo: ws_queue_depth
+          team: web-monolith
+        annotations:
+          summary: "WS_QUEUE_DEPTH fast-burn (14.4x over 1h)"
+          description: |
+            WS subscriber queue depth is consuming SLO budget at >14.4x the linear rate.
+            Pages on-call. See docs/runbooks/ws-queue-depth-high.md.
+          runbook_url: docs/runbooks/ws-queue-depth-high.md
+          slo_target: "0.99"
+      - alert: SloWsQueueDepthSlowBurn
+        expr: |
+          (
+            sum(rate(ws_queue_depth[30m])) > 100 * (1 - 0.99) * 6
+            and
+            sum(rate(ws_queue_depth[6h])) > 100 * (1 - 0.99) * 6
+          )
+        for: 5m
+        labels:
+          severity: p1
+          slo: ws_queue_depth
+          team: web-monolith
+        annotations:
+          summary: "WS_QUEUE_DEPTH slow-burn (6x over 6h)"
+          description: |
+            WS subscriber queue depth is consuming SLO budget at >6x the linear rate.
+            Tickets within 1h. See docs/runbooks/ws-queue-depth-high.md.
+          runbook_url: docs/runbooks/ws-queue-depth-high.md
+          slo_target: "0.99"
+
+      # ---- CORE_BODY_AUDIT (100% isolation / 0 violations over 30d) --------
+      # Degenerate case — SLO target = 1.0 implies zero budget.  Any
+      # violation in a 1h window pages on-call immediately.  We do NOT
+      # generate slow-burn here because there is no partial-degradation
+      # semantics: even one leaked occurrence is a release-blocking event.
+      - alert: SloCoreBodyAuditFastBurn
+        expr: sum(increase(core_body_audit_violations_total[1h])) > 0
+        for: 0s
+        labels:
+          severity: p0
+          slo: core_body_audit
+          team: web-monolith
+        annotations:
+          summary: "core_body audit violation detected in shipped artefact"
+          description: |
+            core_body_audit_violations_total increased in the last hour —
+            a forbidden string has been detected in a shipped binary / doc /
+            manifest.  Investigate immediately and roll back the binary.
+            See docs/runbooks/core-body-audit-failed.md.
+          runbook_url: docs/runbooks/core-body-audit-failed.md
+          slo_target: "1.0"
+
+      # ---- P2 daily digest lane --------------------------------------------
+      # Surfaces cumulative budget drift for EVERY SLO over the last 24h.
+      # P2 routes to the daily engineering digest per V2.2 severity
+      # routing — the alert is a signal that the SLO is trending toward
+      # budget exhaustion, not an acute incident.
+      - alert: SloBudgetDriftDigest
+        expr: |
+          sum by (slo) (
+            (
+              1 - (
+                sum_over_time(slo_compliance_ratio[24h])
+                / count_over_time(slo_compliance_ratio[24h])
+              )
+            ) > 0.25
+          )
+        for: 1h
+        labels:
+          severity: p2
+          slo: aggregate
+          team: web-monolith
+        annotations:
+          summary: "SLO budget drift > 25% over the last 24h ({{ $labels.slo }})"
+          description: |
+            SLO compliance for {{ $labels.slo }} has averaged below 75%
+            across the last 24h, indicating cumulative drift toward budget
+            exhaustion.  Surfaces in the daily engineering digest.
+          runbook_url: docs/runbooks/l3-commit-gate-slow.md
+          slo_target: "varies"

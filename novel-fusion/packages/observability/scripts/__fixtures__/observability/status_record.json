@@ -1,0 +1,9 @@
+{
+  "ts": "2026-07-03T19:00:00Z",
+  "task_id": "evolve-fixture-1",
+  "current_state": "review",
+  "previous_state": "draft",
+  "last_committed_chapter": "ch_fixture",
+  "health": "ok",
+  "active_foreshadow_count": 1
+}

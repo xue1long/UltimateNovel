@@ -1,0 +1,34 @@
+% novel-classic.tex — W1 memoir-style LaTeX template for the L8
+% publishing-latex pipeline.  Pandoc substitutes $title$, $author$,
+% $body$, and $date$ at compile time.  The full 5-template set ships
+% in W3-W5 (modern / academic / light-novel / screenplay).
+
+\documentclass[11pt,a5paper,openany]{memoir}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Pagella}
+\setCJKmainfont{Noto Serif CJK SC}
+
+\title{$title$}
+\author{$author$}
+\date{$date$}
+
+\begin{document}
+
+% --- Title page (W1 minimal — full colophon lands in W3) ---
+\begin{titlingpage}
+  \begin{center}
+    \vspace*{3cm}
+    {\Huge\bfseries $title$ \par}
+    \vspace{1.5cm}
+    {\Large $author$ \par}
+    \vfill
+    {\large $date$ \par}
+  \end{center}
+\end{titlingpage}
+
+% --- Body ---
+$body$
+
+\end{document}

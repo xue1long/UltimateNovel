@@ -30,7 +30,7 @@ from .vector import VectorStore
 if TYPE_CHECKING:
     pass
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 logger = logging.getLogger(__name__)
 

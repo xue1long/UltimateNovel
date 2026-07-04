@@ -1,0 +1,1150 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "web-monolith",
+    "version": "1.2.0",
+    "description": "L7 web monolith — FastAPI backend skeleton wiring L1/L2/L3/L5 adapters for the novel-fusion Phase 4 W1 milestone; V1.7 added Redis-backed EventBus (ADR-0022 §6.1 R1 mitigation); V2.1 adds audit log + GDPR endpoints (task K); V2.6 subagent T adds opt-in multi-region PostgreSQL L2 storage (RLS + WAL replication)."
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "web-monolith",
+  "version": "1.2.0",
+  "layer": "L7",
+  "purpose": "L7 web monolith — FastAPI backend skeleton wiring L1 (llm-adapter) + L2 (memory) + L3 (workflow-engine) + L5 (quality-gate) adapters behind a single REST surface, plus L7 WS progress fan-out via in-memory or Redis pub/sub EventBus (novel-fusion Phase 4 W1 + V1.7 WS).",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-llm-adapter",
+      "file_path": "src/llm_adapter/core.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../llm-adapter/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "L1 ChatRequest/ChatResponse reused via thin facade; no source duplication"
+    },
+    {
+      "project_id": "novel-fusion-memory",
+      "file_path": "src/memory_pkg/__init__.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../memory/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "L2 state/foreshadow/atomic_write consumed via adapter layer; no source duplication"
+    },
+    {
+      "project_id": "novel-fusion-workflow-engine",
+      "file_path": "src/workflow_pkg/__init__.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../workflow-engine/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "L3 state_machine + commit + persist consumed via adapter layer; no source duplication"
+    },
+    {
+      "project_id": "novel-fusion-quality-gate",
+      "file_path": "src/quality_gate/__init__.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../quality-gate/LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "L5 Evaluator + ai_tic_integration consumed via adapter layer; no source duplication"
+    }
+  ],
+  "public_api": {
+    "protocol": "http",
+    "input_schema": {
+      "type": "object",
+      "description": "FastAPI app instance exposing the /projects, /chapters, /state, /agents, /quality, /healthz route families",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "description": "OpenAPI 3.1 schema published at /openapi.json; the same JSON Schema files back the Pydantic request/response models in web_monolith.schemas",
+      "required": [
+        "openapi",
+        "paths"
+      ],
+      "properties": {
+        "openapi": {
+          "type": "string"
+        },
+        "info": {
+          "type": "object"
+        },
+        "paths": {
+          "type": "object"
+        }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": [
+        "detail"
+      ],
+      "properties": {
+        "detail": {
+          "type": "string",
+          "description": "Human-readable error message"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "llm-adapter",
+        "min_version": "0.2.0",
+        "optional": false
+      },
+      {
+        "module_id": "memory",
+        "min_version": "0.1.0-frame",
+        "optional": false
+      },
+      {
+        "module_id": "workflow-engine",
+        "min_version": "0.1.0-frame",
+        "optional": false
+      },
+      {
+        "module_id": "quality-gate",
+        "min_version": "0.1.0",
+        "optional": false
+      },
+      {
+        "module_id": "agent-pool",
+        "min_version": "0.1.0",
+        "optional": true
+      },
+      {
+        "module_id": "ws-redis-bus",
+        "min_version": "0.1.0",
+        "optional": false
+      },
+      {
+        "module_id": "s3",
+        "min_version": "0.1.0",
+        "optional": true,
+        "notes": "Optional V1.9 S3 + CloudFront update channel; uses httpx + a hand-rolled SigV4 path so boto3 is NOT bundled into the PyInstaller binary."
+      }
+    ],
+    "llm_providers": [],
+    "python_packages": [
+      {
+        "name": "fastapi",
+        "min_version": "0.110"
+      },
+      {
+        "name": "pydantic",
+        "min_version": "2.6"
+      },
+      {
+        "name": "httpx",
+        "min_version": "0.27"
+      },
+      {
+        "name": "redis",
+        "min_version": "4.5",
+        "max_version": "6.0"
+      },
+      {
+        "name": "fakeredis",
+        "min_version": "2.20",
+        "scope": "dev"
+      },
+      {
+        "name": "cryptography",
+        "min_version": "42.0",
+        "notes": "Required by V1.9 #28 manifest_signer.py for Ed25519 sign/verify (rotation support)"
+      }
+    ]
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.web_monolith.cors_allow_origins",
+      "type": "array",
+      "default": [
+        "*"
+      ],
+      "purpose": "CORS allow_origins for the monolith; dev defaults to wildcard, production should narrow this list"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.web_monolith.request_timeout_s",
+      "type": "number",
+      "default": 30.0,
+      "purpose": "Per-request soft timeout (seconds) applied to L1/L2/L3 adapter calls"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.web_monolith.redis_url",
+      "type": "string",
+      "default": null,
+      "purpose": "Optional REDIS_URL for cross-worker WS fan-out (ADR-0022 §6.1 R1 mitigation); unset keeps the in-memory EventBus"
+    }
+  ],
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  },
+  "quality_gates": {
+    "L5_dims": [
+      "required-beats",
+      "narrative-progress",
+      "foreshadow-progress",
+      "redis-bus-publishes",
+      "redis-bus-subscribes",
+      "multi-worker-fan-out",
+      "docker-ci-smoke-script-runs",
+      "auto-update-checks-github",
+      "publishing-events-broadcast-via-ws",
+      "s3-update-source-fetches-manifest",
+      "manifest-signature-verifies",
+      "manifest-key-rotation-supported",
+      "cloudfront-endpoint-supported",
+      "metrics-emit-on-ws-events",
+      "metrics-emit-on-publishing-events",
+      "prometheus-scrape-succeeds",
+      "grafana-dashboard-loads",
+      "alerts-fire-on-thresholds",
+      "multiregion-fallback-on-5xx",
+      "circuit-breaker-opens-after-3-failures",
+      "circuit-breaker-recovers-after-retry",
+      "multiregion-signature-verifies-per-region",
+      "release-publish-uploads-to-all-regions",
+      "audit-event-recorded-on-every-action",
+      "audit-query-by-project-actor-action-date",
+      "gdpr-export-returns-user-data",
+      "gdpr-forget-redacts-pii-preserves-chain",
+      "audit-emits-on-rbac-deny",
+      "audit-emits-on-quota-exceeded",
+      "oidc-authorization-code-flow-with-pkce",
+      "saml-sp-initiated-sso",
+      "jwt-validated-against-jwks",
+      "rbac-decorator-enforces-role",
+      "project-role-enforced-on-delete-and-approve",
+      "quota-checked-on-write-actions",
+      "quota-storage-rolls-up-from-l2-adapter",
+      "l2-cache-hit-ratio-target-80pct",
+      "l2-cache-invalidate-on-write",
+      "s3-connection-pool-reuses-connection",
+      "s3-pool-size-limit-respected",
+      "benchmark-10k-chapter-load-under-60s",
+      "slo-defined-5-objectives",
+      "burn-rate-alerts-fast-slow-windows",
+      "severity-routing-p0-p1-p2",
+      "runbooks-wired-to-alerts",
+      "slo-dashboard-loads-8-panels",
+      "tauri-mobile-ios-target-configured",
+      "tauri-mobile-android-target-configured",
+      "capacitor-plugin-bridge-wired",
+      "push-notification-token-register",
+      "biometric-auth-challenge-response",
+      "mobile-pwa-manifest-valid",
+      "mobile-chapter-delta-sync",
+      "okta-discovery-parses-well-known-config",
+      "okta-pkce-authorization-code-flow",
+      "auth0-universal-login-with-custom-claims",
+      "azure-ad-msal-token-exchange",
+      "jit-provisioner-creates-user-on-first-login",
+      "jit-provisioner-idempotent-on-relogin",
+      "scim-webhook-user-events",
+      "idp-clock-skew-detected-within-tolerance",
+      "tenant-schema-migrated-tenant-id-column",
+      "tenant-middleware-extracts-x-tenant-id",
+      "tenant-rls-row-level-filter",
+      "tenant-audit-scoped",
+      "tenant-membership-scoped",
+      "tenant-migration-idempotent",
+      "inhibit-rules-suppress-lower-severity",
+      "route-rules-p0-pagerduty-p1-slack-p2-email",
+      "recording-rules-3-tier-retention",
+      "recording-rules-downsampling-30d-90d",
+      "slo-budget-remaining-dashboard",
+      "alertmanager-config-parses",
+      "postgres-schema-with-rls-enabled",
+      "rls-policy-blocks-cross-tenant-query",
+      "pool-routes-read-to-nearest-region",
+      "replication-streams-wal-changes",
+      "conflict-resolution-last-write-wins",
+      "migration-sqlite-to-postgres-idempotent",
+      "plan-tier-features-free-pro-enterprise",
+      "usage-collector-daily-rollup-persists",
+      "slo-history-query-prometheus-endpoint",
+      "slo-history-fallback-to-local-cache",
+      "dashboard-config-plan-tier-specific",
+      "dashboard-export-csv-gated-by-plan-features",
+      "chaos-kill-primary-region-failover-under-30s",
+      "chaos-network-partition-write-queues",
+      "chaos-duplicate-writes-last-write-wins",
+      "chaos-region-total-loss-no-data-loss",
+      "rto-measured-under-30s-budget",
+      "rpo-zero-synchronous-replication",
+      "data-consistency-post-recovery",
+      "chaos-drill-results-persisted-to-sqlite",
+      "ab-marketplace-api-list-create-opt-in",
+      "ab-marketplace-leaderboard-aggregated"
+    ],
+    "dimensions": [
+      {
+        "id": "openapi-publish",
+        "name": "OpenAPI schema served at /openapi.json",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "healthz-ok",
+        "name": "/healthz returns 200 with version field",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "lifecycle-ok",
+        "name": "create_app() lifespan yields a working app",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "adapter-facade-present",
+        "name": "All 4 adapters (llm/memory/workflow/quality) importable",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "route-families-ok",
+        "name": "All 5 route families mounted (/projects, /chapters, /state, /agents, /quality)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "redis-bus-publishes",
+        "name": "RedisEventBus.publish serialises ProgressEvent and PUBLISHes to per-channel topic",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "redis-bus-subscribes",
+        "name": "RedisEventBus.subscribe receives published events via PSUBSCRIBE",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "multi-worker-fan-out",
+        "name": "Two RedisEventBus instances (simulating two workers) see each other's events; falls back to in-memory when Redis is unreachable",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "auto-update-checks-github",
+        "name": "Updater --check-update returns a newer UpdateManifest when the GitHub release is newer, and None otherwise (ADR-0022 §7 R3 mitigation / §6.3 W6)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "publishing-events-broadcast-via-ws",
+        "name": "emit_publishing_event() forwards 6 V1.8 publishing ProgressEvent kinds (chapter-rendered / pdf-exported / epub-built / mp3-synthesized / cover-fetched / scheduler-tick) to the WS EventBus, alongside the V1.7 4-kind contract (ADR-0024 §6)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "s3-update-source-fetches-manifest",
+        "name": "S3UpdateSource.fetch_manifest() returns a signed UpdateManifest (V1.9 #28 s3_signed_update_channel)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "manifest-signature-verifies",
+        "name": "manifest_signer.verify_manifest returns True against the matching Ed25519 public key and False on a tampered body",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "manifest-key-rotation-supported",
+        "name": "V1.9 verifier accepts ANY trusted public key (rotation support: previous-N + current key in the trust list)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "cloudfront-endpoint-supported",
+        "name": "S3UpdateSource routes GETs through the CloudFront endpoint when s3_endpoint_url is set (raw S3 used otherwise)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "metrics-emit-on-ws-events",
+        "name": "ws_events_emitted_total + ws_events_delivered_total increment on every EventBus.emit() / publish() call (V1.9 / ADR-0026 §3.1)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "metrics-emit-on-publishing-events",
+        "name": "publishing_events_total{kind,package,success} + publishing_pipeline_duration_seconds{kind,package} record every V1.8 publishing kind from publishing-latex / publishing-epub-tts / publishing-cover-scheduler (V1.9 / ADR-0026 §3.1)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "prometheus-scrape-succeeds",
+        "name": "/metrics endpoint serves the Prometheus text exposition format with 200 OK, gated by X-Metrics-Token in production (V1.9 / ADR-0026 §3.2)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "grafana-dashboard-loads",
+        "name": "Grafana auto-provisions the novel-fusion overview dashboard + Prometheus datasource on first boot via grafana-provisioning/ (V1.9 / ADR-0026 §3.3)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "alerts-fire-on-thresholds",
+        "name": "Five alerts (WSQueueDepthTooHigh / L3CommitTooSlow / RedisBusDisconnected / PublishingPipelineFailure / QualityGateBlockStorm) load from dashboards/alerts.yml and evaluate every 30s (V1.9 / ADR-0026 §3.4)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "multiregion-fallback-on-5xx",
+        "name": "MultiRegionS3UpdateSource.fetch_manifest walks s3_regions in priority order and falls through to the next region on 5xx/4xx/timeout/network error (V2.0 #31 multiregion_s3_failover)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "circuit-breaker-opens-after-3-failures",
+        "name": "RegionCircuitBreaker.record_failure opens the breaker after region_fail_threshold (default 3) consecutive failures and persists state to ~/.novel-fusion/circuit_breaker.json (V2.0 #31)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "circuit-breaker-recovers-after-retry",
+        "name": "RegionCircuitBreaker.is_open returns False once region_retry_after_s has elapsed; the next probe acts as a half-open check, closing on success (V2.0 #31)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "multiregion-signature-verifies-per-region",
+        "name": "MultiRegionS3UpdateSource.verify_manifest runs against each region's manifest independently -- a bad signature in region 1 bumps region 1's breaker without poisoning regions 2/3 (V2.0 #31)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "release-publish-uploads-to-all-regions",
+        "name": "scripts/release_publish.py signs and PUTs a per-region manifest + binary to all three S3 regions (us-east-1, eu-west-1, ap-northeast-1) sequentially with per-region retry; --regions subset supported (V2.0 #31)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "audit-event-recorded-on-every-action",
+        "name": "V2.1 task K — every successful route action emits an AuditEvent into the append-only SQLite store (WAL mode) at ~/.novel-fusion/audit.db; action enum covers LOGIN, PROJECT_CREATE, CHAPTER_COMMIT, QUALITY_REVIEW, AGENT_INVOKE, EXPORT_PDF/EXPORT_EPUB/TTS_CHAPTER, RBAC_DENY, QUOTA_EXCEEDED, EXPORT_DATA, FORGET_USER.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "audit-query-by-project-actor-action-date",
+        "name": "V2.1 task K — AuditStore.query() filters AND-combine by project_id, actor_id, AuditAction enum, and since/until datetime bounds; the query plan is backed by three composite indexes (project_id+ts, actor_id+ts, action+ts).",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "gdpr-export-returns-user-data",
+        "name": "V2.1 task K — GET /gdpr/export/{user_id} returns the full audit trail + project memberships for a user as JSON; requires ADMIN role OR self-export.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "gdpr-forget-redacts-pii-preserves-chain",
+        "name": "V2.1 task K — POST /gdpr/forget/{user_id} redacts actor_email -> '[REDACTED]' and ip_address -> '' on every audit row tied to user_id, then drops the user from project memberships; event id + ts are preserved for chain integrity; ADMIN role required.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "audit-emits-on-rbac-deny",
+        "name": "V2.1 task K — every 403 from the RBAC middleware (or the inline role guards in routes/gdpr.py) emits a RBAC_DENY audit event carrying actor_id + required_role + target_type/target_id; GDPR /forget and /audit endpoints without ADMIN role are the canonical triggers.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "audit-emits-on-quota-exceeded",
+        "name": "V2.1 task K — AuditEmitter.on_quota_exceeded() writes a QUOTA_EXCEEDED audit row carrying the quota name in the payload; wired into the V2.1-J per-project quota middleware (subagent J consumes the helper directly).",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "l2-cache-hit-ratio-target-80pct",
+        "name": "V2.2 task 2 — MemoryCache (web_monolith.adapters.memory_cache.MemoryCache) achieves >80% hit ratio on the 10k-chapter warm-read pass in tests/test_benchmarks.py::test_benchmark_10k_chapter_load; cache HIT path bypasses disk I/O (verified via monkeypatched Path.open spy).",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "l2-cache-invalidate-on-write",
+        "name": "V2.2 task 2 — Every L2 write path (create_project / upsert_chapter) MUST call MemoryCache.invalidate(project_id[, chapter_id]) so the next read repopulates from disk instead of serving a stale snapshot. Tested in tests/test_memory_cache.py::test_cache_invalidate_on_write and test_cache_chapter_invalidate_specific.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "s3-connection-pool-reuses-connection",
+        "name": "V2.2 task 2 — S3UpdateSource + MultiRegionS3UpdateSource build their httpx.Client exactly once via _build_pool_client (verified by monkeypatched httpx.Client.__init__ in tests/test_s3_pool.py); subsequent fetch_manifest / fetch_binary calls reuse the same pool instead of opening fresh TCP sockets.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "s3-pool-size-limit-respected",
+        "name": "V2.2 task 2 — UpdaterConfig.s3_pool_size (default 10) is propagated to httpx.Limits(max_connections=N, max_keepalive_connections=min(N,5)) so concurrent multi-region fan-out cannot exceed the configured connection ceiling. Tested in tests/test_s3_pool.py::test_s3_pool_size_limit_respected.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "benchmark-10k-chapter-load-under-60s",
+        "name": "V2.2 task 2 — pytest-benchmark suite (tests/test_benchmarks.py, gated by pytest.importorskip so missing dep collects 0 tests) runs test_benchmark_10k_chapter_load through the create + read + update + cache-invalidate cycle for 10_000 chapters within the ADR-0022 §6.1 acceptance budget of 60s. Other benchmarks cover L2 single-op latencies, WS publish/delivery, S3 signature verify, audit INSERT, and GDPR forget on 1k rows.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "slo-defined-5-objectives",
+        "name": "V2.2 task 1 / ADR-0029 — observability/slos.py defines exactly 5 SLOs (WS_EVENT_DELIVERY 99.5%/200ms, PUBLISHING_PIPELINE 95%/30s-by-kind, L3_COMMIT_GATE 99%/500ms, WS_QUEUE_DEPTH 99%/<100, CORE_BODY_AUDIT 100%/0) over a 30d window — single source of truth for the V2.2 gate `slo_alert_tuning_with_runbooks`.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "burn-rate-alerts-fast-slow-windows",
+        "name": "V2.2 task 1 / ADR-0029 — every catalog SLO carries a fast-burn (5m×1h @ 14.4x) alert and a slow-burn (30m×6h @ 6x) alert following the Google SRE Workbook burn-rate formula (error_rate / (1 - target)).",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "severity-routing-p0-p1-p2",
+        "name": "V2.2 task 1 / ADR-0029 — alerts route via P0=page (immediate), P1=ticket (1h), P2=daily digest; the alerts.yml SLO group exposes at least one rule on each lane, including SloBudgetDriftDigest as the P2 entry.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "runbooks-wired-to-alerts",
+        "name": "V2.2 task 1 / ADR-0029 — every alert in dashboards/alerts.yml carries a runbook_url annotation that resolves to an on-disk markdown file under novel-fusion/docs/runbooks/ (5 runbooks: ws-event-delivery-slow, publishing-pipeline-slow, l3-commit-gate-slow, ws-queue-depth-high, core-body-audit-failed).",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "slo-dashboard-loads-8-panels",
+        "name": "V2.2 task 1 / ADR-0029 — dashboards/slo-overview.json is valid Grafana JSON exposing 8 panels (compliance gauge, WS delivery p99, publishing heatmap, L3 commit p99, queue depth p99, alert list, budget bar gauge, top errors table) auto-provisioned via grafana-provisioning/.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "tauri-mobile-ios-target-configured",
+        "name": "V2.3 task N — tauri.conf.json bundle.targets includes 'ios' AND ios.bundleIdentifier is a string AND the mobile window (label 'mobile', width 390, height 844) is declared. Verified by tests/test_mobile.py::test_mobile_tauri_config_ios_android_targets.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "tauri-mobile-android-target-configured",
+        "name": "V2.3 task N — tauri.conf.json bundle.targets includes 'android' AND android.packageName is a string AND the per-platform permission list references INTERNET + CAMERA + RECORD_AUDIO + USE_BIOMETRIC + USE_FINGERPRINT + POST_NOTIFICATIONS + VIBRATE.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "capacitor-plugin-bridge-wired",
+        "name": "V2.3 task N — tauri.conf.json plugins.capacitor.plugins lists all five packages (@capacitor/camera, @capacitor/microphone, @capacitor/share, @capacitor/biometric, @capacitor/haptics) AND mobile.js mirrors the same matrix. Verified by tests/test_mobile.py::test_mobile_capacitor_plugin_bridge.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "push-notification-token-register",
+        "name": "V2.3 task N — POST /mobile/api/v1/push-token registers and rotates APNs/FCM tokens; the rotated_from field returns the prior token so the mobile shell can audit the rotation. Verified by tests/test_mobile.py::test_mobile_push_notification_register.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "biometric-auth-challenge-response",
+        "name": "V2.3 task N — POST /mobile/api/v1/biometric-auth/{challenge,} issue a 32-byte nonce + per-device signing key, verify HMAC-SHA256 signature, and reject mismatched/expired/wrong-device challenges. Verified by tests/test_mobile.py::test_mobile_biometric_auth_challenge_response.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "mobile-pwa-manifest-valid",
+        "name": "V2.3 task N — frontend/mobile/manifest.json is a valid Web App Manifest with standalone display, 192x192 + 512x512 icons, prefer_related_applications=true, related_applications arrays for iOS + Android stores, and shortcuts for the three tabs. Verified by tests/test_mobile.py::test_mobile_pwa_manifest_valid.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "mobile-chapter-delta-sync",
+        "name": "V2.3 task N — GET /mobile/api/v1/chapters?project_id=...&since=... returns only chapters whose updated_at >= since, supporting offline cache + pull-to-refresh on iOS / Android. Verified by tests/test_mobile.py::test_mobile_chapter_delta_sync.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "inhibit-rules-suppress-lower-severity",
+        "name": "V2.5 / ADR-0030 — AlertNoiseReducer.inhibit_rules renders Prometheus inhibit_rule schema; the WSQueueDepthTooHigh → WSQueueDepthHigh pair suppresses for 30 minutes. Verified by tests/test_alert_tuning_v25.py::test_inhibit_rule_suppresses_target_when_source_fires.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "route-rules-p0-pagerduty-p1-slack-p2-email",
+        "name": "V2.5 / ADR-0030 — AlertNoiseReducer.route_rules map P0 → pagerduty-p0, P1 → slack-p1, P2 → email-digest-p2 receivers per Alertmanager canonical schema.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "recording-rules-3-tier-retention",
+        "name": "V2.5 / ADR-0030 — dashboards/recording_rules.yml defines 3 tiers (critical=60d, normal=30d, debug=7d) with metric_relabel_configs stripping chapter_id / project_id high-cardinality labels.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "recording-rules-downsampling-30d-90d",
+        "name": "V2.5 / ADR-0030 — recording_downsampling_5m_5x group carries a 5-minute rollup at 5x downsampling for the 30d → 90d long-tail retention window so the SRE team can answer 'what was the burn rate in March?'.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "slo-budget-remaining-dashboard",
+        "name": "V2.5 / ADR-0030 — dashboards/slo-budget-remaining.json is a valid Grafana dashboard exposing 5 panels: budget consumed bar gauge, burn rate timeline, exhaustion forecast, top offenders table, alert volume vs silenced.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "alertmanager-config-parses",
+        "name": "V2.5 / ADR-0030 — dashboards/alertmanager.yml is a valid Alertmanager config exposing P0/P1/P2 routes, 3 receivers (pagerduty-p0/slack-p1/email-digest-p2), and 3 inhibit rules wired from observability/inhibits.yml.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "postgres-schema-with-rls-enabled",
+        "name": "V2.6 subagent T — web_monolith.storage.postgres_schema.ensure_schema applies the multi-tenant DDL (tenants, projects, chapters, audit_events, voice_clones) with composite (id, tenant_id) primary keys, B-tree tenant_id indexes, and the (tenant_id, project_id, ts DESC) delta-query index. Verified by tests/test_postgres_storage.py::test_postgres_schema_migrates_sqlite_data.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "rls-policy-blocks-cross-tenant-query",
+        "name": "V2.6 subagent T — web_monolith.storage.rls.install_rls_policies enables ROW LEVEL SECURITY on every multi-tenant table and creates a tenant_isolation USING (tenant_id = current_setting('app.current_tenant')) policy; with_tenant_session stamps SET LOCAL app.current_tenant = <slug>. Verified by tests/test_postgres_storage.py::test_rls_policy_blocks_cross_tenant_query + test_rls_policy_allows_same_tenant_query.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "pool-routes-read-to-nearest-region",
+        "name": "V2.6 subagent T — web_monolith.storage.pool.PostgresPool routes read acquire to the POSTGRES_NEAREST_REGION (default: primary) and writes to POSTGRES_PRIMARY_REGION only; pool size = 10 + (active_tenants / 10). Verified by tests/test_postgres_storage.py::test_pool_routes_read_to_nearest_region + test_pool_routes_write_to_primary_region.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "replication-streams-wal-changes",
+        "name": "V2.6 subagent T — web_monolith.storage.replication.WALStreamer tails pg_logical_slot_get_changes, fans out every change to the subscriber_sinks, and preserves per-tenant FIFO ordering via _PerTenantQueue. Verified by tests/test_postgres_storage.py::test_wal_streamer_inject_for_test_runs_apply.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "conflict-resolution-last-write-wins",
+        "name": "V2.6 subagent T — web_monolith.storage.replication.last_write_wins applies higher version_vector, drops lower; cross-tenant record_id collision raises ConflictRejectedError. Verified by tests/test_postgres_storage.py::test_conflict_resolution_last_write_wins + test_replication_streams_wal_changes.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "migration-sqlite-to-postgres-idempotent",
+        "name": "V2.6 subagent T — scripts/migrate_to_postgres.py iterates per-tenant SQLite state.json files, batches INSERTs (1000/commit) into PostgreSQL, validates with row counts + SHA-256 chapter-body checksums, and is idempotent on re-run. --dry-run + --verbose + --batch-size flags supported. Verified by tests/test_postgres_storage.py::test_migration_idempotent_skips_existing.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "plan-tier-features-free-pro-enterprise",
+        "name": "V2.6 task 2 — analytics/tiers.py exposes PlanTier (FREE/PRO/ENTERPRISE) + PlanFeatures; get_plan_features('free') returns 5 panels/7d/10q/no-csv; 'pro' returns 10 panels/30d/100q/csv; 'enterprise' returns 20 panels/90d/unlimited/csv/real-time stream. Verified by tests/test_analytics.py::test_plan_tier_features_{free,pro,enterprise}_*_panels.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "usage-collector-daily-rollup-persists",
+        "name": "V2.6 task 2 — analytics/usage_collector.py persists per-tenant daily usage to ~/.novel-fusion/usage.db (WAL mode) with an UPSERT keyed on (tenant_id, date). Test fixture overrides llm/storage/chapter/published probes. Verified by tests/test_analytics.py::test_usage_collector_daily_rollup.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "slo-history-query-prometheus-endpoint",
+        "name": "V2.6 task 2 — analytics/slo_history.SLOHistoryQuery.query() issues GET /api/v1/query_range?query=<metric>{tenant=\"<id>\"}&step=1d against $PROMETHEUS_URL (default http://prometheus:9090). Returns (points, used_fallback=False) on success. Verified by tests/test_slo_history.py::test_slo_history_query_prometheus_endpoint.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "slo-history-fallback-to-local-cache",
+        "name": "V2.6 task 2 — when Prometheus is unreachable (network error / httpx exception / non-200), SLOHistoryQuery catches PrometheusUnavailable and reads from ~/.novel-fusion/slo_history.db, returning used_fallback=True so the SPA can surface a 'data may be stale' notice. Verified by tests/test_slo_history.py::test_slo_history_fallback_to_local_cache + test_slo_history_fallback_when_no_prometheus_url.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "dashboard-config-plan-tier-specific",
+        "name": "V2.6 task 2 — GET /analytics/dashboard-config returns the tenant's PlanFeatures max_dashboard_panels / max_slo_history_days / max_custom_queries_per_day / export_csv / real_time_stream. The SPA hides PRO/ENTERPRISE-only panels when max_dashboard_panels < 20 (FREE plan). Verified by tests/test_analytics.py + the dashboard JSON panel-tier comments.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "dashboard-export-csv-gated-by-plan-features",
+        "name": "V2.6 task 2 — POST /analytics/export/csv?type=usage|slo returns 403 when PlanFeatures.export_csv is False (FREE plan), and 429 when the tenant exceeds 10 calls/hour (token bucket per-tenant). Verified by tests/test_analytics.py + the route unit tests.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "chaos-kill-primary-region-failover-under-30s",
+        "name": "V2.7 subagent W — scripts/chaos/postgres_chaos.kill_primary_region asserts that when the primary region is SIGKILL'd, the secondary region picks up writes within the 30s RTO SLO. Verified by tests/test_chaos.py::test_chaos_kill_primary_region_triggers_secondary_failover.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "chaos-network-partition-write-queues",
+        "name": "V2.7 subagent W — scripts/chaos/postgres_chaos.network_partition asserts that during a cross-region partition, reads fail over to the secondary and writes queue at the primary for replay on recovery (RPO bounded by the async-replication budget). Verified by tests/test_chaos.py::test_chaos_network_partition_during_write_queues_correctly.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "chaos-duplicate-writes-last-write-wins",
+        "name": "V2.7 subagent W — scripts/chaos/postgres_chaos.duplicate_writes exercises the V2.6 last_write_wins conflict-resolution contract: same version_vector from both regions → local wins; higher version_vector wins. Verified by tests/test_chaos.py::test_chaos_duplicate_writes_last_write_wins.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "chaos-region-total-loss-no-data-loss",
+        "name": "V2.7 subagent W — scripts/chaos/postgres_chaos.region_total_loss asserts that one region being fully unavailable leaves reads failover-ready against the surviving regions (RPO=0). Verified by tests/test_chaos.py::test_chaos_region_total_loss_no_data_loss.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "rto-measured-under-30s-budget",
+        "name": "V2.7 subagent W — scripts/chaos/rto_rpo.measure_rto runs the scenario in mock mode + asserts RTO <= 30s. Verified by tests/test_rto_rpo.py::test_rto_measured_under_30s_budget.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "rpo-zero-synchronous-replication",
+        "name": "V2.7 subagent W — scripts/chaos/rto_rpo.measure_rpo asserts RPO=0s for the synchronous-replication path (kill_primary_region with synchronous_commit=on + synchronous_standby_names='ANY 1 (...)'). Verified by tests/test_rto_rpo.py::test_rpo_zero_for_synchronous_replication.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "data-consistency-post-recovery",
+        "name": "V2.7 subagent W — scripts/chaos/rto_rpo.verify_data_consistency returns True when the scenario reports recovered=True + data_loss=False + rpo_s <= budget. Verified by tests/test_rto_rpo.py::test_data_consistency_post_recovery + test_verify_data_consistency_rejects_data_loss.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "chaos-drill-results-persisted-to-sqlite",
+        "name": "V2.7 subagent W — scripts/chaos/rto_rpo.persist_result writes every drill result to ~/.novel-fusion/chaos_results.db (SQLite WAL); load_history returns the most-recent-N rows. Verified by tests/test_rto_rpo.py::test_data_consistency_post_recovery.",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ab-marketplace-api-list-create-opt-in",
+        "name": "V2.7 task 1 — POST /ab-marketplace/listings creates a new listing from a completed ab_test; POST /ab-marketplace/listings/{id}/opt-in flips PRIVATE → ANONYMIZED_PUBLIC and emits an audit row (test_api_create_listing_from_ab_test, test_api_opt_in_audit_emitted)",
+        "weight": 0.013333,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ab-marketplace-leaderboard-aggregated",
+        "name": "V2.7 task 1 — GET /ab-marketplace/leaderboard/voices aggregates mean MOS per voice across every ANONYMIZED_PUBLIC listing; the k≥5 gate plus rotating-salt hash keeps cross-tenant reads anonymised (test_api_global_voice_leaderboard_aggregated)",
+        "weight": 0.013358,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/sample_project.json",
+        "golden_path": "scripts/__fixtures__/web-monolith/golden/sample_project.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/sample_chapter.json",
+        "golden_path": "scripts/__fixtures__/web-monolith/golden/sample_chapter.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/sample_agent_invocation.json",
+        "golden_path": "scripts/__fixtures__/web-monolith/golden/sample_agent_invocation.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/sample_progress_event.json",
+        "golden_path": "scripts/__fixtures__/web-monolith/golden/sample_progress_event.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/test_updater.json",
+        "golden_path": "tests/test_updater.py",
+        "expected_outcome": "pass",
+        "notes": "Updater regression suite (16 tests covering manifest, checker, downloader, applier, and YAML config). Exercised by ``pytest tests/test_updater.py``."
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/test_updater_s3.json",
+        "golden_path": "tests/test_updater_s3.py",
+        "expected_outcome": "pass",
+        "notes": "V1.9 #28 S3 + CloudFront + Ed25519 update channel suite (17 tests covering S3UpdateSource fetch, signature verify, key rotation, manifest signer, and atomic swap preservation). Exercised by ``pytest tests/test_updater_s3.py``."
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/web-monolith/test_updater_multiregion.json",
+        "golden_path": "tests/test_updater_multiregion.py",
+        "expected_outcome": "pass",
+        "notes": "V2.0 #31 multiregion_s3_failover suite (8 tests covering MultiRegionS3UpdateSource priority walk, RegionCircuitBreaker open/recover, per-region signature verification, and scripts/release_publish.py upload-to-all-3-regions). Exercised by ``pytest tests/test_updater_multiregion.py``."
+      }
+    ],
+    "regression_suite": "tests/test_main.py"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-web-monolith-init",
+    "snapshot_ref": "packages/web-monolith/snapshots/evolve-20260703-web-monolith-init/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-WEB-001",
+        "description": "FastAPI lifespan initialises L1/L2/L3 adapters in import order, masking circular imports",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "Lifespan uses lazy imports; failures surface as RuntimeError, never as silent partial boot"
+      },
+      {
+        "id": "R-WEB-002",
+        "description": "Wildcard CORS allow_origins leaks into production",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "Default is dev-only; production should override via rules.json (evolution_factory.novel_fusion.web_monolith.cors_allow_origins)"
+      },
+      {
+        "id": "R-WEB-003",
+        "description": "In-memory storage of /projects on JSONState loses data on restart",
+        "probability": "high",
+        "impact": "low",
+        "mitigation": "Phase 4 W1 deliberately uses in-memory adapter; W2 swaps to a persisted ProjectLayout-backed adapter"
+      },
+      {
+        "id": "R-WEB-004",
+        "description": "REDIS_URL set but the broker is unreachable (DNS, auth, TLS, network partition) — EventBus must not crash the WS endpoint",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "init_event_bus() runs PING at lifespan startup; on failure it logs and falls back to the in-memory EventBus so single-process dev still works.  PSUBSCRIBE loop auto-reconnects with exponential backoff (1s -> 30s)."
+      },
+      {
+        "id": "R-WEB-005",
+        "description": "Docker daemon missing on CI runner — scripts/ci_docker_smoke.sh exits non-zero at the `docker info` guard, blocking the merge that would otherwise close V1.7 Gate #3",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Script detects the missing daemon explicitly, logs a single-line diagnostic, and returns a non-zero exit code so the CI step fails visibly rather than silently greenwashing the gate.  Mitigation in CI: gate the job on `runner.os == 'Linux'` (see docs/deployment.md §D.5) so Windows runners — which never had docker — skip the step instead of misleadingly failing it."
+      },
+      {
+        "id": "R-WEB-006",
+        "description": "GitHub API rate limit (60 req/h unauthenticated) on the auto-update check prevents the updater from finding a newer release",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Updater default check is per-launch (opt-in via --check-update); worst case a single rate-limit miss delays the user until the next manual run.  Network failures degrade gracefully — every fetch is wrapped in a broad ``except Exception`` and returns None, never raising into the server boot path."
+      },
+      {
+        "id": "R-WEB-007",
+        "description": "SHA-256 mismatch between the downloaded binary and the manifest's .sha256 sidecar (MITM, CDN corruption, wrong asset picked)",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "downloader.py computes SHA-256 in-stream while writing the .part sidecar; a mismatch raises Sha256MismatchError, deletes the partial file, and the applier never sees the file.  Manifest without a .sha256 sidecar is refused outright."
+      },
+      {
+        "id": "R-WEB-008",
+        "description": "Mid-update crash (power loss, OOM, kill -9) between the .new download and the .old/.current swap leaves the binary in an inconsistent state",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "Applier renames the live binary to .old BEFORE swapping the .new over the live path; if the process dies between the two renames the live binary is still the previous (working) one and the next run cleans up the .old sidecar.  Atomic ``os.replace`` ensures the final swap is a single inode rename, not a copy."
+      },
+      {
+        "id": "R-WEB-V18-001",
+        "description": "Publishing pipeline event volume (one per chapter PDF/EPUB/MP3 + per scheduler tick + per cover fetch) could overwhelm the in-memory EventBus and slow down the WebSocket fan-out if the user runs many daily commits or batch-exports a large novel.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "EventBus queues are unbounded by design (ADR-0022 §6.1 R1) so a slow consumer cannot back-pressure the producer; for multi-worker deployments RedisEventBus (R1 mitigation) distributes fan-out across workers via pub/sub.  If volume becomes a problem, V1.9 can add per-event debouncing on the dashboard side without changing the wire contract."
+      },
+      {
+        "id": "R-WEB-V19-001",
+        "description": "S3 outage or region-wide failure on us-east-1 prevents the S3 update channel from serving the latest manifest / binary; clients see no update available until the outage clears.",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "CloudFront origin shield + cross-region failover (deploy the S3 bucket in a second region with a CloudFront origin group).  The V1.8 --update-source github flag remains available as a hard fallback; operators can re-publish a hotfix release to GitHub Releases without re-signing."
+      },
+      {
+        "id": "R-WEB-V19-002",
+        "description": "CloudFront edge DDoS or WAF misconfiguration blocks legitimate releases/manifest.json GETs at the edge; clients receive 403/timeout and the updater degrades gracefully.",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Network failures degrade gracefully — every fetch is wrapped in a broad except and returns None (ADR-0022 §7 R3).  Same fallback path as a S3 outage: the user runs --update-source github or waits for the next manual check."
+      },
+      {
+        "id": "R-WEB-V19-003",
+        "description": "Operator's Ed25519 signing key compromised (CI runner breach, stolen laptop) — an attacker can publish a forged signed manifest pointing at a malicious binary.",
+        "probability": "very_low",
+        "impact": "high",
+        "mitigation": "Ed25519 signature is verified BEFORE any byte is downloaded to disk (defense in depth).  Compromise response: revoke the leaked public key by removing it from ~/.novel-fusion/trusted_keys/ and shipping a new client binary with the revoked key removed.  Key rotation cadence: 90 days (see deployment.md Path E.3)."
+      },
+      {
+        "id": "R-WEB-V19-004",
+        "description": "Prometheus scraper overload — the 13 metric families wired into the /metrics endpoint produce ~200KB per scrape; a sub-1s scrape_interval on a small Prometheus instance saturates the web container's HTTP listener and back-pressures the WS endpoint.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "Hard-coded scrape_interval=15s in prometheus.yml (>= 10s minimum per V1.9 constraint); the /metrics endpoint runs in the same FastAPI process as the WS handler but is a cheap text-format render (no DB hits) so the per-scrape CPU cost stays sub-5ms.  Mitigate further by setting METRICS_ENABLED=0 in dev/CI (default) so dev never scrapes."
+      },
+      {
+        "id": "R-WEB-V19-005",
+        "description": "Grafana dashboard provisioning failure — the grafana-provisioning/ files fail to mount in the container, or the novel-fusion-overview.json is malformed; operators see a blank dashboard and assume the stack is broken.",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "Grafana container healthcheck hits /api/health (not the dashboard endpoint), so the container is 'healthy' even when provisioning failed.  Boot logs surface the parse error; a smoke test in tests/test_metrics.py asserts every grafana-provisioning/ file exists on disk.  Mitigation: operators manually import dashboards/novel-fusion-overview.json via the Grafana UI if provisioning ever silently fails."
+      },
+      {
+        "id": "R-WEB-V20-001",
+        "description": "All three S3 regions (us-east-1, eu-west-1, ap-northeast-1) simultaneously down or partitioned — every region's manifest + binary GET fails the same way.",
+        "probability": "very_low",
+        "impact": "medium",
+        "mitigation": "Degraded mode: --check-update returns None, the binary stays on the current version, and the breaker for every region stays OPEN for region_retry_after_s (300s) before re-probing. Operators can re-publish a hotfix via scripts/release_publish.py --regions us-east-1 once the primary region recovers. V1.8 --update-source github remains the last-resort fallback."
+      },
+      {
+        "id": "R-WEB-V20-002",
+        "description": "Bucket misconfiguration (CloudFront 404 on all 3 regions) — operator published to a wrong bucket name or the OAC points at a missing bucket, every region returns 404.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "Per-region _verify_upload() HEAD after PUT detects the misconfig locally; release_publish.py exit code 3 + partial-publish log block the CI gate before users see the broken URLs. Client-side: every region's breaker increments failures and reaches OPEN; client stays on current version rather than installing a half-published manifest."
+      },
+      {
+        "id": "R-WEB-V21-001",
+        "description": "Audit SQLite DB corrupted (disk full, filesystem crash, accidental DROP) — append-only chain breaks; GDPR-forget loses its id+ts anchors; auditors see a truncated history.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "AuditStore uses WAL mode (PRAGMA journal_mode=WAL) so committed events survive a crash mid-write; daily cron (deployment.md Path H.3) runs VACUUM + a `sqlite3 audit.db .schema` integrity_check; on corruption fall back to the previous nightly backup under ~/.novel-fusion/backups/audit-YYYY-MM-DD.db. GDPR-forget never deletes rows — redaction is in-place — so a chain break is the operator's only recovery concern, not a privacy leak."
+      },
+      {
+        "id": "R-WEB-V21-002",
+        "description": "GDPR-forget invoked on the sole owner of a project — dropping the user leaves the project orphaned (no members can commit chapters), and the audit chain still records the action as if the project is healthy.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "GDPR-forget logs a WARN when the user is the last member of any project (emitter.on_forget_user payload carries removed_project_ids); an admin dashboard banner surfaces orphaned projects. Future V2.2: auto-transfer ownership to a designated admin before drop. For V2.1 we document the edge case in deployment.md Path H.4 and rely on the auditor role to reconcile orphaned projects manually within the 30-day grace window."
+      },
+      {
+        "id": "R-WEB-V21-003",
+        "description": "OIDC provider outage (Auth0 / Okta / Keycloak unreachable — DNS, 5xx, certificate expiry) prevents new users from logging in, blocking chapter commits across all projects.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "AuthProviderRegistry.from_env() wraps OIDCProvider construction in a try/except and falls back to LocalProvider so dev keeps working; production deploys can set AUTH_PROVIDER=local as a temporary degradation mode via ops runbook. Bearer tokens already issued remain valid until exp (default 1h). The X-User-Id dev-fallback path stays active when AUTH_PROVIDER=local so the existing test + curl workflows keep functioning during the outage."
+      },
+      {
+        "id": "R-WEB-V21-004",
+        "description": "SAML IdP clock skew > the python3-saml NotBefore/NotOnOrAfter window (default 60s) causes every SAML assertion to be rejected, locking out all IdP-federated users at once.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "SAMLProvider.verify_assertion() validates the response shape before invoking the library; ops runbook Path G.2 documents clock-sync (chrony / NTP) as a hard prerequisite for the SAML SP entity. A clock-drift alert (Prometheus) pages the on-call before users notice. As a hot-fix, operators can flip AUTH_PROVIDER=local for 5 minutes to restore service while NTP catches up."
+      },
+      {
+        "id": "R-WEB-V21-005",
+        "description": "Quota reset race condition — two commits land at UTC midnight, both see the pre-reset counter, both write the post-reset value, losing one increment and double-counting the other.  Per-project daily quotas (invoke_llm, publish) drift from the on-disk rollup.",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "QuotaChecker._maybe_rollover_daily() runs under an RLock so concurrent check_and_consume() calls serialise on the rollover; the storage rollup (store_bytes) is recomputed from disk on every check so a missed delta is re-absorbed at the next read.  Worst case the counter under-reports by 1 — bounded and self-corrects on the next project-state walk.  A future V2.2 can swap the in-process dict for a Redis-backed counter (HSETNX) to make the rollover atomic across workers."
+      },
+      {
+        "id": "R-WEB-V22-001",
+        "description": "10k chapter fixture load exceeds the ADR-0022 §6.1 60s latency budget on small VMs (1 vCPU / 1 GiB shared hosting) — the V2.2 MemoryCache + S3 connection pool reduces the per-fetch cost but the disk-write phase of upsert_chapter still scales linearly with chapter count, and the underlying JSON-state file grows to ~5 MB at 10k chapters which doubles json.dump + os.replace time.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "The benchmark suite (tests/test_benchmarks.py::test_benchmark_10k_chapter_load) gates the contract; CI failures point ops at the two cheap knobs — (1) scale horizontally: the MemoryCache is per-process so adding uvicorn workers multiplies cache capacity linearly, (2) upgrade the storage backend: a follow-up can swap the JSON state.json for the W4.3 reserved SQLite store (memory.db in the project layout) to keep upsert at O(1) per chapter. MemoryCache.invalidate() stays the API; only the PersistentMemoryAdapter write path changes. For now, operators on small VMs are documented in deployment.md Path I.2 to set MEMORY_CACHE_MAX_ENTRIES=4096 and run ≥ 2 workers."
+      },
+      {
+        "id": "R-WEB-V22-SLO-001",
+        "description": "SLO budget exhaustion across any of the 5 V2.2 / ADR-0029 SLOs — when the 30-day error budget for WS_EVENT_DELIVERY, PUBLISHING_PIPELINE, L3_COMMIT_GATE, WS_QUEUE_DEPTH, or CORE_BODY_AUDIT is fully consumed by a sustained fast/slow burn, the engineering org loses its margin for further non-critical updates until the budget resets.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "V2.2 risk playbook: (1) SloBudgetDriftDigest (P2 daily) catches cumulative drift early, (2) SloCoreBodyAuditFastBurn (P0 immediate page) short-circuits release on any leak, (3) a release manager hook (deployment.md Path H.6) pauses non-critical merges when the SLO Overview dashboard reports budget_remaining < 0.1 across any SLO. Critical fixes (security, data-loss, V0 invariant) still ship during a freeze via the emergency-release workflow with on-call VP approval. The freeze is auto-lifted once the SLO returns inside the budget for 24 consecutive hours."
+      },
+      {
+        "id": "R-WEB-V23-IOS-001",
+        "description": "iOS App Store review rejection — Guideline 5.1.1 (privacy) and 4.0 (design) are the most common rejection vectors for the V2.3 mobile companion. Required Info.plist entries (NSCameraUsageDescription / NSMicrophoneUsageDescription / NSFaceIDUsageDescription) must be filled in before the first Xcode upload; a missing or placeholder description triggers a 24-hour rejection cycle.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "tauri.conf.json bundle.ios.frameworks is empty by default; the iOS info.plist overlay is shipped under packages/tauri-shell/mobile/ios/Sources with the three required usage descriptions, and the Tauri build pipeline merges the overlay into the generated Info.plist via the cap add ios pipeline. The README at packages/tauri-shell/mobile/ios/ enumerates the upload checklist. App Store Connect test setup is documented in docs/deployment.md Path I.0."
+      },
+      {
+        "id": "R-WEB-V23-ANDROID-001",
+        "description": "Android Play Store policy violation — Play Console requires a Privacy Policy URL, declared data collection + permissions, and a content-rating questionnaire. A misdeclared permission (e.g. declaring USE_BIOMETRIC without the matching biometric manifest entry, or RECORD_AUDIO without declaring the audio recording purpose) results in a 7-30 day enforcement hold.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "packages/tauri-shell/mobile/android/build.gradle.kts declares the same permissions as tauri.conf.json android.permissions, and a public/data-safety-template.json skeleton is checked into the repo so the policy URL is filled in before the first Play Console upload. The privacy policy is published at /privacy under the marketing site; the README at packages/tauri-shell/mobile/android/ documents the data-safety form mapping. The release pipeline refuses to push a release with empty data-safety fields."
+      },
+      {
+        "id": "R-WEB-V23-IDP-001",
+        "description": "External IdP provider outage (Okta / Auth0 / Azure AD unreachable — DNS, 5xx, certificate expiry) prevents new users from logging in at all, blocking chapter commits and SCIM provisioning across every project.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "AuthProviderRegistry.from_env() wraps OktaProvider/Auth0Provider/AzureADProvider construction in a try/except and falls back to LocalProvider so dev keeps working; the production deploy can set AUTH_PROVIDER=local as a temporary degradation mode via the runbook. JWTs already issued remain valid until exp (default 1h). The JITProvisioner is idempotent so the first IdP login after recovery succeeds without a duplicate row. The IdP discovery cache (lru_cache maxsize=128) survives the outage so a recovered IdP doesn't trigger a re-fan-out; the JWKS rotation is on a 6h timer so a key rollover during the outage is picked up automatically."
+      },
+      {
+        "id": "R-WEB-V23-IDP-002",
+        "description": "SCIM webhook signature tampering — an attacker (or a misconfigured reverse proxy) forges a SCIM event with a body that would grant themselves ADMIN on a project, or DELETE an existing user, by replaying a stolen body without knowing the shared secret.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "verify_scim_signature uses HMAC-SHA256 with hmac.compare_digest (constant-time) so the signature check is timing-side-channel safe. A missing or wrong signature is rejected with HTTP 401 before the body is parsed. The shared secret is file-backed (IDP_WEBHOOK_SHARED_SECRET_PATH) so it never appears in /proc/<pid>/environ, and the runbook Path J.4 documents the 90-day rotation cadence. As a hot-fix, operators can disable the webhook (IDP_SCIM_WEBHOOK_ENABLED=0) and rely on JIT provisioning only; the OIDC user-creation path doesn't depend on the webhook being live."
+      },
+      {
+        "id": "R-WEB-V24-MT-001",
+        "description": "Cross-tenant data leak via missing tenant_id filter — a future code path forgets to call with_tenant_filter() on a SELECT, or apply_tenant_to_dict() on an INSERT, exposing rows from another tenant through a benign-looking query (audit, membership, project list).",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "Every audit/membership/memory CRUD method accepts a tenant_id keyword and routes through with_tenant_filter / apply_tenant_to_dict; tests/test_tenancy.py::test_row_level_filter_strips_cross_tenant_records + test_audit_events_scoped_to_tenant + test_memberships_scoped_to_tenant enforce the invariant. A future PR that forgets the filter trips a regression test, and the L2 cache (V2.2) is keyed by (tenant_id, project_id) so a missing tenant_id invalidates every cached snapshot. Deployment.md Path K.2 ships an audit-mode health check that runs SELECT COUNT(*) per tenant to surface drift within 24h."
+      },
+      {
+        "id": "R-WEB-V24-MT-002",
+        "description": "Subdomain hijack — an attacker (or a misconfigured DNS A-record) points a wildcard *.novel-fusion.app at the deployment, then impersonates a tenant by setting Host: evilcorp.novel-fusion.app. Without middleware, the rest of the stack trusts the subdomain and the attacker's requests read/write the victim's data.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "TenantMiddleware requires the resolved tenant_id to map to a row in tenants.db with status=ACTIVE; missing/suspended/archived tenants return 403 TENANT_UNKNOWN / TENANT_SUSPENDED / TENANT_ARCHIVED. Routes additionally call require_tenant_role(ProjectRole.X) so even a spoofed subdomain cannot bypass RBAC. The TENANCY_BASE_DOMAIN env var is enforced; misconfiguration logs a WARN at startup. Wildcard DNS is documented in deployment.md Path K.3 to require an explicit tenant_id row before serving traffic."
+      },
+      {
+        "id": "R-WEB-V25-TELEMETRY-001",
+        "description": "Alert fatigue from a correlated P0 storm — when a single upstream incident (e.g. Redis broker outage, S3 region failure) trips the V2.2 burn-rate fast-burn alerts across multiple SLOs simultaneously, 100+ P0 alerts can fire within seconds, page the on-call pager in a tight loop, and cause the responder to mute the channel or ignore subsequent pages.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "V2.5 alert noise reduction: (1) Alertmanager ``repeat_interval: 1h`` on the P0 lane + ``group_by: [alertname, service]`` collapses correlated P0s into one grouped page instead of N independent pages, (2) ``group_wait: 10s`` on the P0 lane buffers the initial burst so a single correlated incident surfaces once, not once per SLO, (3) the alertmanager.yml page retry ladder recommends 1+5+10 minute PagerDuty retry intervals so the on-call sees escalating reminders rather than a flat burst, (4) inhibit rules in observability/inhibits.yml (WSQueueDepthTooHigh → WSQueueDepthHigh, L3CommitDown → L3CommitSlow, CoreBodyAuditFailed → CoreBodyAuditSlow) suppress lower-severity duplicates for 15-60 minutes whenever the higher-severity alert is firing. The slo-budget-remaining.json dashboard panel #5 (Alert Volume vs Alerts Silenced) surfaces the silenced ratio within 5 minutes so SRE can verify the noise reduction is working. Deployment.md Path M.4 documents the on-call playbook for triaging a P0 storm (start at the top of the page tree, work down by ``group_by service``)."
+      },
+      {
+        "id": "R-WEB-V26-ANALYTICS-001",
+        "description": "Prometheus unreachable for the per-tenant SLO history path — when the Prometheus endpoint (http://prometheus:9090) is down (DNS, 5xx, network partition), SLOHistoryQuery.query() catches PrometheusUnavailable and falls back to the local SQLite snapshot at ~/.novel-fusion/slo_history.db, returning used_fallback=True so the SPA can surface a 'data may be stale — using local cache' notice. The fallback is per-tenant (the WHERE clause is always parameterised on tenant_id) so cross-tenant isolation is preserved even when Prometheus drops off.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "V2.6 task 2 — SLOHistoryQuery wraps every httpx call in a try/except and never raises into the request handler. The SQLite fallback path is read-only on the hot path; the daily APScheduler cron (rollup_daily) keeps the snapshot fresh regardless of Prometheus uptime so the dashboard never renders empty. The fallback window is bounded by PlanFeatures.max_slo_history_days (7/30/90 days) so a tenant can't request more data than their plan permits. deployment.md Path P.4 documents the Prometheus-unreachable runbook. Cross-tenant isolation is preserved: every Prometheus query appends ``{tenant=\"<id>\"}`` and every SQLite query is parameterised on tenant_id. When Prometheus is unreachable for >24h the operator is paged by the slo-history-fallback-time alert (added under observability/alerts.yml)."
+      },
+      {
+        "id": "R-WEB-V26-PG-001",
+        "description": "PostgreSQL primary region failover — when the primary cluster in us-east-1 fails (hardware, network partition, AZ-wide outage), all writes stall because the WALStreamer points at the primary endpoint. Reads continue against the eu-west-1 / ap-northeast-1 secondaries, but they trail the primary by the replication lag (seconds-to-minutes). A naive failover that promotes a secondary without rewiring the WALStreamer creates split-brain: writes land on both sides and last_write_wins() can resurrect stale rows.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "V2.6 Path O runs PostgreSQL with synchronous_commit = on and ``synchronous_standby_names = 'ANY 1 (eu-west-1, ap-northeast-1)'`` so the primary cannot acknowledge a commit without at least one secondary replicating the WAL. Failover is automated via Patroni + etcd: the new primary is elected, the WALStreamer endpoint is rewritten via POSTGRES_PRIMARY_REGION, and PostgresPool.acquire_write re-opens against the new DSN. RLS policies are unaffected (they live inside the logical slot's publication, not on the connection), so last_write_wins still resolves any in-flight conflicts. The cutover runbook (Path O.5) requires a 60s read-only window during which the WALStreamer drains the old slot and the new primary catches up before writes resume."
+      },
+      {
+        "id": "R-WEB-V26-PG-002",
+        "description": "Cross-region partition during replication — the WALStreamer is mid-flight pushing changes to the subscriber regions when the network between us-east-1 and ap-northeast-1 partitions (submarine cable cut, BGP misconfiguration, AWS inter-region outage). Changes continue to land on the primary and any secondary still reachable; the partitioned region's WAL position falls behind. On recovery the streamer replays the backlog, but if the partition lasted longer than ``max_slot_wal_keep_size`` (default 1GB) the logical slot is dropped and the secondary must re-snapshot.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "The PostgresPool + WALStreamer set ``wal_keep_size = '4GB'`` on the primary so a typical 30-minute partition survives without losing the slot. The V2.6 replication.stats endpoint exposes ``last_change_at`` and ``retries`` so the on-call sees when the streamer last succeeded; an SLO alert (PostgresReplicationLagFastBurn) fires when the lag exceeds 60s for 5 minutes. On slot loss, the migration script ``scripts/migrate_to_postgres.py --restore-snapshot`` can rebuild the secondary from a recent base backup + WAL archive; recovery time is bounded at 30 minutes per region. The cutover runbook (Path O.5) keeps the SQLite L2 adapter warm during cutover so reads/writes degrade to a slower but still consistent path instead of returning errors."
+      },
+      {
+        "id": "R-WEB-V27-CHAOS-001",
+        "description": "Real production chaos drill exceeds the 30s RTO SLO — Patroni promotion + WAL slot replay + pool reconnect can take longer than the 30s budget on a degraded cluster (slow disk, GC pause, network jitter). When the measured RTO > 30s the runner reports ``within_slo=false`` and the post-recovery consistency check has to be re-run manually.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "V2.7 subagent W — scripts/chaos/rto_rpo.persist_result writes every drill result to ~/.novel-fusion/chaos_results.db (SQLite WAL) and load_history returns the most-recent-N rows. Quarterly DR drills run with ``--tier production --i-understand-this-runs-against-real-postgres``; out-of-SLO results surface in the SLO burn-rate dashboard. The mitigation ladder: (1) tune ``wal_keep_size`` higher on the primary so the slot survives longer partitions, (2) pre-warm the secondary pool before the drill so connection setup doesn't add to RTO, (3) tune the per-region async-replication RPO budget (default 5s) if the partition is the dominant failure mode. deployment.md Path R documents the runbook; CI runs in --mock mode so the suite never touches real Postgres."
+      },
+      {
+        "id": "R-WEB-V27-CHAOS-002",
+        "description": "Partition during peak load causes cascading failures — when the network partition coincides with a peak-load write burst (e.g. a launch event), writes queue at the primary faster than the WAL can flush, ``wal_keep_size`` saturates, and the on-call sees the PostgresReplicationLagFastBurn SLO fire + the chaos drill's network_partition scenario returning ``within_slo=false``.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "V2.7 subagent W — scripts/chaos/postgres_chaos.network_partition bounds the RPO at ``duration_s`` (default 10s in mock, capped at the async-replication budget). The V2.6 storage layer (Path O.4) keeps ``wal_keep_size = '4GB'`` so the slot survives ~30 minutes at the V2.6 baseline write rate (≈ 1k chapter commits/min). Mitigation ladder: (1) the V2.6 SLO alert (PostgresReplicationLagFastBurn) fires when lag > 60s for 5 min, (2) the chaos harness's --async-replication flag switches the RPO budget to 5s for partitions (vs 0s for sync), (3) the post-recovery consistency check (``verify_data_consistency``) flags cascading failures so the operator can pause new writes via the rate-limit middleware. deployment.md Path R.4 documents the cascading-failure playbook."
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-03T20:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T16:00:00Z",
+    "v18_ws_integration_at": "2026-07-04T23:30:00Z",
+    "v19_s3_signed_update_channel_at": "2026-07-04T14:30:00Z",
+    "v20_multiregion_s3_failover_at": "2026-07-04T16:00:00Z",
+    "v21_audit_gdpr_at": "2026-07-04T18:00:00Z",
+    "v23_external_idp_at": "2026-07-04T20:00:00Z",
+    "v24_multi_tenant_saas_at": "2026-07-04T22:00:00Z",
+    "v26_multi_region_postgres_at": "2026-07-04T22:30:00Z",
+    "v26_per_tenant_analytics_at": "2026-07-04T22:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Golden fixture for V1.8 scripts/ci_docker_smoke.sh — captures the expected outcomes of the production docker smoke against packages/web-monolith/Dockerfile.  Consumed by the CI script for regression (it parses max_image_bytes and rejects images larger than this cap).",
+  "image": {
+    "name": "novel-fusion-ci-smoke",
+    "dockerfile": "packages/web-monolith/Dockerfile",
+    "build_context": "monorepo root",
+    "max_image_bytes": 1610612736,
+    "max_image_human": "1.5 GiB",
+    "rationale": "ADR-0022 §7 R2 — runtime image must stay < 1.5 GB to avoid the multi-GB regression that triggered the original risk register entry."
+  },
+  "build_context": {
+    "max_bytes": 209715200,
+    "max_human": "200 MiB",
+    "rationale": "The Dockerfile's `COPY packages/...` directives resolve from the monorepo root; an oversized context means .dockerignore is missing."
+  },
+  "healthcheck": {
+    "url": "http://localhost:8765/healthz",
+    "method": "GET",
+    "expected_status": 200,
+    "expected_body_regex": "\\{\\s*\"status\"\\s*:\\s*\"ok\"\\s*,\\s*\"version\"\\s*:\\s*\"[0-9a-zA-Z\\.\\-]+\"\\s*\\}",
+    "timeout_s": 10,
+    "boot_wait_s": 5
+  },
+  "siblings_installed_editable": [
+    "web-monolith",
+    "llm-adapter",
+    "memory",
+    "workflow-engine",
+    "quality-gate",
+    "agent-pool",
+    "skill-pack",
+    "publishing-latex",
+    "publishing-epub-tts",
+    "publishing-cover-scheduler"
+  ],
+  "expected_outcome": "pass",
+  "known_limitations": [
+    "Local Windows runners in this repo do NOT ship a docker daemon; ci_docker_smoke.sh exits non-zero with `docker daemon unreachable` on those hosts.  Run on a Linux CI worker (e.g. GitHub Actions ubuntu-latest) to actually exercise the smoke."
+  ],
+  "audit": {
+    "introduced_in": "V1.8.3",
+    "closes_gate": "V1.7 Gate #3 docker_image_smoke",
+    "driving_adr": "ADR-0022 §7 R2"
+  }
+}

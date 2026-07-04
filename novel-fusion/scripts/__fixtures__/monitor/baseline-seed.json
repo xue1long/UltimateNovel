@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "seeded_at_utc": "2026-07-03T22:00:00.000000Z",
+  "iso_week": "2026-W27",
+  "phase": "phase-0-design",
+  "metrics": [
+    {
+      "metric": "patch_apply_latency_ms",
+      "value": 12.3,
+      "metadata": {
+        "role": "baseline_seed",
+        "phase": "phase-0-design",
+        "raw": {
+          "value": 12.3,
+          "unit": "ms",
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "metric": "check_all_pass_rate",
+      "value": "20/20",
+      "metadata": {
+        "role": "baseline_seed",
+        "phase": "phase-0-design",
+        "raw": {
+          "value": "20/20",
+          "passed": 20,
+          "total": 20,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "metric": "manifest_schema_violation_count",
+      "value": 0,
+      "metadata": {
+        "role": "baseline_seed",
+        "phase": "phase-0-design",
+        "raw": {
+          "value": 0,
+          "exit_code": 0,
+          "per_rule_violations": {}
+        }
+      }
+    },
+    {
+      "metric": "ai_tic_match_rate",
+      "value": 0.75,
+      "metadata": {
+        "role": "baseline_seed",
+        "phase": "phase-0-design",
+        "raw": {
+          "value": 0.75,
+          "note": "Phase 1 W1 stub probes 4 mechanical rules",
+          "rules_total": 59,
+          "probed_subset": 4,
+          "subset_matched": 3
+        }
+      }
+    }
+  ]
+}

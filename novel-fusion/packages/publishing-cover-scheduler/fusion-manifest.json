@@ -1,0 +1,451 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "publishing-cover-scheduler",
+    "version": "1.0.0",
+    "description": "L8 cover image generation (fal.ai Flux Schnell) + daily publishing scheduler (APScheduler) for novel-fusion V1.7 Phase 5 — Sub-Sprint S4 W8."
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "publishing-cover-scheduler",
+  "version": "1.0.0",
+  "layer": "L8",
+  "purpose": "L8 cover image generation (fal.ai Flux Schnell) + daily publishing scheduler (APScheduler) for novel-fusion V1.7 Phase 5.",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-workflow-engine",
+      "file_path": "src/workflow_pkg/persist.py",
+      "commit_sha": "<stub>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "MIT:scheduler triggers V1.6 L3 commit gate via in-process import (commit_chapter_with_gate)"
+    },
+    {
+      "project_id": "novel-fusion-web-monolith",
+      "file_path": "src/web_monolith/ws/progress.py",
+      "commit_sha": "<stub>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "LICENSE",
+        "compatible": true
+      },
+      "reuse": "snippet",
+      "notes": "MIT:daily_commit re-emits V1.6 ProgressEvent (commit / failed) to the WS EventBus for live editorial progress"
+    },
+    {
+      "project_id": "self",
+      "file_path": "src/publishing_cover_scheduler/cover_prompt.py",
+      "commit_sha": "<stub>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../../LICENSE",
+        "compatible": true
+      },
+      "reuse": "none",
+      "notes": "W1 template fallback retained; W8 adds V1.6 llm_adapter path with temperature=0 + deterministic stub"
+    },
+    {
+      "project_id": "self",
+      "file_path": "src/publishing_cover_scheduler/cover_fetcher.py",
+      "commit_sha": "<stub>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../../LICENSE",
+        "compatible": true
+      },
+      "reuse": "none",
+      "notes": "W8: real fal.ai Flux Schnell POST + image URL GET, prompt-hash cache, $5 USD budget cap from ~/.novel-fusion/secrets.yaml"
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "from_bible",
+            "fetch",
+            "schedule_daily",
+            "commit_one_chapter",
+            "load_config",
+            "load_secrets"
+          ]
+        },
+        "bible_md": {
+          "type": "string",
+          "description": "Markdown bible used by cover_prompt.from_bible"
+        },
+        "seed": {
+          "type": "integer",
+          "default": 42
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "api_key": {
+          "type": "string"
+        },
+        "secrets": {
+          "type": "object",
+          "description": "secrets.yaml dict override (for tests)"
+        },
+        "enable_cache": {
+          "type": "boolean",
+          "default": true
+        },
+        "force_network": {
+          "type": "boolean",
+          "default": false
+        },
+        "output": {
+          "type": "string"
+        },
+        "hour_utc": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "callback": {
+          "type": "string"
+        },
+        "project_root": {
+          "type": "string"
+        },
+        "chapter_id": {
+          "type": "string"
+        }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "job": {
+          "type": "object"
+        },
+        "commit_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "commit",
+            "block"
+          ]
+        },
+        "blocked_reason": {
+          "type": "string"
+        },
+        "persisted_to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "config": {
+          "type": "object"
+        },
+        "next_run_time": {
+          "type": "string"
+        }
+      }
+    },
+    "error_schema": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "missing_api_key",
+            "config_invalid",
+            "commit_failed",
+            "budget_exceeded",
+            "apscheduler_unavailable"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "workflow-engine",
+        "min_version": "0.3.0",
+        "optional": false
+      },
+      {
+        "module_id": "memory",
+        "min_version": "0.1.0-frame",
+        "optional": true
+      },
+      {
+        "module_id": "llm-adapter",
+        "min_version": "0.2.0",
+        "optional": false
+      },
+      {
+        "module_id": "web-monolith",
+        "min_version": "0.1.0",
+        "optional": true,
+        "notes": "Required for live WS ProgressEvent emission; missing web-monolith degrades daily_commit to log-only"
+      }
+    ],
+    "llm_providers": [
+      "fal-ai/flux/schnell"
+    ],
+    "python_packages": [
+      "pydantic>=2.6",
+      "httpx>=0.27",
+      "pyyaml>=6.0",
+      "apscheduler>=3.10"
+    ]
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_cover_scheduler.hour_utc",
+      "type": "integer",
+      "default": 0,
+      "purpose": "Daily commit hour (UTC, 0-23)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_cover_scheduler.weekday",
+      "type": "string",
+      "default": "*",
+      "purpose": "cron weekday pattern; * = every day"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_cover_scheduler.timezone",
+      "type": "string",
+      "default": "UTC",
+      "purpose": "IANA timezone name"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_cover_scheduler.scheduler",
+      "type": "object",
+      "purpose": "Per-user config (hour_utc / weekday / timezone)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_cover_scheduler.secrets",
+      "type": "object",
+      "purpose": "fal_api_key, monthly_spend_usd, monthly_spend_cap_usd (W8)"
+    }
+  ],
+  "L3": {
+    "commit-gate": {
+      "inproc": "workflow_pkg.persist.commit_chapter_with_gate"
+    }
+  },
+  "quality_gates": {
+    "L8_dims": [
+      "cover-prompt-deterministic",
+      "scheduler-fires-on-time",
+      "fal-fetch-real",
+      "scheduler-starts",
+      "l3-gate-real",
+      "cover-prompt-llm",
+      "ws-emits-cover-fetched",
+      "ws-emits-scheduler-tick"
+    ],
+    "dimensions": [
+      {
+        "id": "cover-prompt-deterministic",
+        "name": "Cover prompt deterministic gate",
+        "weight": 0.15,
+        "threshold": 1.0,
+        "evaluator": "unit-test",
+        "notes": "V1.7 #21 gate: same bible + same seed → identical prompt"
+      },
+      {
+        "id": "scheduler-fires-on-time",
+        "name": "Scheduler fires on time",
+        "weight": 0.15,
+        "threshold": 0.95,
+        "evaluator": "integration-test",
+        "notes": "V1.7 #22 gate: APScheduler Job scheduled at the configured hour_utc"
+      },
+      {
+        "id": "fal-fetch-real",
+        "name": "fal.ai real HTTP POST + image download",
+        "weight": 0.15,
+        "threshold": 1.0,
+        "evaluator": "unit-test",
+        "notes": "W8: MockTransport verifies POST shape + body fields + GET image download"
+      },
+      {
+        "id": "scheduler-starts",
+        "name": "APScheduler starts / stops cleanly",
+        "weight": 0.1,
+        "threshold": 1.0,
+        "evaluator": "unit-test",
+        "notes": "W8: PublishingScheduler.start()/shutdown(wait=True) lifecycle + next_run_time()"
+      },
+      {
+        "id": "l3-gate-real",
+        "name": "L3 commit gate integration (commit + failed events)",
+        "weight": 0.2,
+        "threshold": 1.0,
+        "evaluator": "unit-test",
+        "notes": "W8: commit_one_chapter calls workflow_pkg.persist.commit_chapter_with_gate and emits WS events"
+      },
+      {
+        "id": "cover-prompt-llm",
+        "name": "Cover prompt LLM path with fallback",
+        "weight": 0.05,
+        "threshold": 1.0,
+        "evaluator": "unit-test",
+        "notes": "W8: llm_adapter path returns non-empty + falls back to template on LLM error"
+      },
+      {
+        "id": "ws-emits-cover-fetched",
+        "name": "cover_fetcher.fetch() emits cover-fetched ProgressEvent (V1.8 / ADR-0024 §6)",
+        "weight": 0.1,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ws-emits-scheduler-tick",
+        "name": "scheduler.schedule_daily() emits scheduler-tick ProgressEvent (V1.8 / ADR-0024 §6)",
+        "weight": 0.1,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      }
+    ],
+    "min_pass_rate": 0.75,
+    "L5_dims": [
+      "cover-prompt-deterministic",
+      "scheduler-fires-on-time",
+      "daily-commit-runs-l3-gate",
+      "fal-fetch-real",
+      "scheduler-starts",
+      "l3-gate-real",
+      "cover-prompt-llm",
+      "ws-emits-cover-fetched",
+      "ws-emits-scheduler-tick"
+    ]
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-cover-scheduler/sample-bible.json",
+        "golden_path": "tests/fixtures/sample-bible.md",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-cover-scheduler/sample-bible.json",
+        "golden_path": "scripts/__fixtures__/publishing-cover-scheduler/golden/sample-bible.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/",
+    "w8_test_count": 13,
+    "w1_baseline_test_count": 8
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260704-publishing-cover-scheduler-init",
+    "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/v17-w8/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-PCS-W8-001",
+        "description": "fal.ai endpoint offline — HTTP GET to images[0].url raises httpx.HTTPError.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "MockTransport pattern in test_cover_fetcher.py + error surfaces as RuntimeError to caller; budget cap guards against runaway retries"
+      },
+      {
+        "id": "R-PCS-W8-002",
+        "description": "APScheduler daemon crash — BackgroundScheduler thread dies silently.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "PublishingScheduler.started flag + explicit shutdown(wait=True); /healthz report via next_run_time() for status display"
+      },
+      {
+        "id": "R-PCS-W8-003",
+        "description": "L3 gate missing chapter — workflow_pkg.persist blocks at LOAD step 1.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "daily_commit surfaces {status: block, blocked_reason: 'LOAD ...'} + emits WS 'failed' event; rebuild_graph + retry at next cron tick"
+      },
+      {
+        "id": "R-PCS-W8-004",
+        "description": "L3 gate raises uncaught exception — orchestrator crash propagates to scheduler tick.",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "commit_one_chapter wraps the entire gate call in try/except; emits WS 'failed' event with exception details"
+      },
+      {
+        "id": "R-PCS-W8-005",
+        "description": "web-monolith (WS EventBus) not on PYTHONPATH — daily_commit can't emit live events.",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "_emit_ws_event() swallows ImportError; falls back to log-only WS delivery; WS module is optional dependency"
+      },
+      {
+        "id": "R-PCS-W8-006",
+        "description": "Budget cap ($5/mo) hit during a heavy publishing month — fetch() refuses all calls.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "BudgetCapExceeded explicit exception type + user-editable cap in ~/.novel-fusion/secrets.yaml + cache layer reduces call volume"
+      },
+      {
+        "id": "R-PCS-stub-002",
+        "description": "L3 in-process import of workflow_pkg fails if V1.6 package not on PYTHONPATH.",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "conftest.py at novel-fusion root + local tests/conftest.py pre-pend every packages/*/src; daily_commit raises PersistBlockedError with ImportError details when the path is truly missing"
+      },
+      {
+        "id": "R-PCS-V18-001",
+        "description": "web_monolith.ws module unavailable at runtime — emit_publishing_event cannot reach the WS EventBus, so the editorial dashboard never receives cover-fetched / scheduler-tick events.",
+        "probability": "low",
+        "impact": "low",
+        "mitigation": "Lazy `from web_monolith.ws import emit_publishing_event` inside cover_fetcher.fetch() and scheduler.schedule_daily(); broad `except Exception` swallows ImportError + RuntimeError; cover + scheduler still complete, only the dashboard update is skipped silently. Tests mock the import path to verify both the happy and missing-bus paths."
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-04T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T23:30:00Z",
+    "w8_release_at": "2026-07-04T22:00:00Z",
+    "v18_ws_integration_at": "2026-07-04T23:30:00Z",
+    "w8_test_status": "29 PASS + 1 SKIP (apscheduler on Python 3.14 not yet released)",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  }
+}

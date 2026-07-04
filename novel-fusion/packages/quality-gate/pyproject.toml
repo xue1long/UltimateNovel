@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-fusion-quality-gate"
-version = "0.1.0"
+version = "1.0.0"
 description = "L5 Quality Gate — AI-tic 62-rule integration (novel-fusion Phase 1 W2)"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,0 +1,494 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "publishing-epub-tts",
+    "version": "1.0.0",
+    "description": "L8 EPUB builder (ebooklib) + Edge TTS + ElevenLabs TTS (novel-fusion V1.7 Phase 5 Sub-Sprint S3 W6-W7)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "publishing-epub-tts",
+  "version": "1.0.0",
+  "layer": "L8",
+  "purpose": "L8 publishing-epub-tts — EPUB builder + Edge TTS + ElevenLabs TTS. Phase 5 S3 W6-W7 real implementation. W1 shipped the skeleton + import gates; W6 wired the real ebooklib + edge-tts + chapter-hash cache + batch; W7 added the ElevenLabs HTTP impl + MCP 3 tools.",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-web-monolith",
+      "file_path": "src/web_monolith/main.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../web-monolith/LICENSE",
+        "compatible": true
+      },
+      "reuse": "idea-only",
+      "notes": "Layer numbering + manifest schema borrowed from V1.6 L7 web-monolith; no source duplication"
+    }
+  ],
+  "public_api": {
+    "protocol": "python-import",
+    "input_schema": {
+      "type": "object",
+      "description": "epub.build(chapters, title, author, output) + epub.build_metadata(chapters, title, author) + tts_edge.synthesize(text, voice, output) + tts_edge.synthesize_batch(texts, voice, output_dir) + tts_elevenlabs.synthesize(text, voice_id, api_key, output) + tts_elevenlabs.list_voices(api_key)",
+      "required": [],
+      "properties": {}
+    },
+    "output_schema": {
+      "type": "object",
+      "description": "Returns pathlib.Path to rendered .epub or .mp3 file, or a list[dict] for list_voices",
+      "required": [
+        "output_path"
+      ]
+    },
+    "error_schema": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "string",
+          "description": "EbooklibNotInstalledError / EdgeTtsNotInstalledError / MissingApiKeyError (ValueError subclass) / ValueError (empty input)"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "memory",
+        "min_version": "0.1.0-frame",
+        "optional": false
+      },
+      {
+        "module_id": "web-monolith",
+        "min_version": "0.1.0-frame",
+        "optional": true
+      },
+      {
+        "module_id": "publishing-latex",
+        "min_version": "0.1.0-frame",
+        "optional": true,
+        "notes": "S2 sibling; export_pdf MCP tool calls publishing_latex.pipeline.publish"
+      }
+    ],
+    "llm_providers": [],
+    "python_packages": [
+      {
+        "name": "pydantic",
+        "min_version": "2.6"
+      },
+      {
+        "name": "httpx",
+        "min_version": "0.27"
+      },
+      {
+        "name": "ebooklib",
+        "min_version": "0.18"
+      },
+      {
+        "name": "lxml",
+        "min_version": "4.9"
+      },
+      {
+        "name": "edge-tts",
+        "min_version": "6.1"
+      },
+      {
+        "name": "markdown",
+        "min_version": "3.5"
+      }
+    ],
+    "optional_python_packages": []
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_epub_tts.default_voice",
+      "type": "string",
+      "default": "zh-CN-XiaoxiaoNeural",
+      "purpose": "Default TTS voice (one of the 5 catalogue entries)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_epub_tts.elevenlabs_api_key",
+      "type": "string",
+      "default": "",
+      "purpose": "ElevenLabs API key (empty = use Edge TTS instead)"
+    },
+    {
+      "rules_path": "evolution_factory.novel_fusion.publishing_epub_tts.tts_cache_dir",
+      "type": "string",
+      "default": "~/.novel-fusion/mp3_cache",
+      "purpose": "TTS chapter-hash cache directory; NOVEL_FUSION_CACHE_DIR env var override"
+    }
+  ],
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  },
+  "quality_gates": {
+    "L5_dims": [
+      "epub-builds-valid",
+      "tts-edge-renders-mp3",
+      "tts-elevenlabs-renders-mp3",
+      "voice-catalogue-has-5-entries",
+      "ws-emits-epub-built",
+      "ws-emits-mp3-synthesized",
+      "azure-tts-ssml-synthesis",
+      "azure-tts-token-cached-12h",
+      "elevenlabs-voice-clone-multipart-upload",
+      "voice-library-register-list-delete",
+      "voice-library-tenant-quota-enforced",
+      "voice-library-preview-endpoint",
+      "mos-prediction-model-5-quality-features",
+      "quality-features-extracted-from-mp3",
+      "ab-test-framework-paired-t-test",
+      "ab-test-result-storage-persists",
+      "voice-leaderboard-returns-top-20-by-mos",
+      "marketplace-listing-owner-always-visible",
+      "marketplace-anonymization-strips-tenant-id",
+      "marketplace-opt-in-required-for-anonymized-public",
+      "marketplace-privacy-control-can-view",
+      "marketplace-api-create-listing-from-ab-test",
+      "marketplace-leaderboard-aggregated-across-tenants"
+    ],
+    "dimensions": [
+      {
+        "id": "epub-builds-valid",
+        "name": "Generated EPUB passes ebooklib.write_epub + mimetype check (ADR-0023 #18)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "tts-edge-renders-mp3",
+        "name": "Edge TTS synthesize writes non-empty MP3 (ADR-0023 #19 smoke)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "tts-elevenlabs-renders-mp3",
+        "name": "ElevenLabs synthesize POSTs to /v1/text-to-speech/{voice_id} and writes MP3 (httpx MockTransport tested)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "voice-catalogue-has-5-entries",
+        "name": "VOICE_CATALOGUE has exactly 5 voices (V1.7 #20 gate)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ws-emits-epub-built",
+        "name": "epub.build() emits epub-built ProgressEvent to WS EventBus (V1.8 / ADR-0024 §6)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ws-emits-mp3-synthesized",
+        "name": "tts_edge.synthesize + tts_elevenlabs.synthesize emit mp3-synthesized ProgressEvent (V1.8 / ADR-0024 §6)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "azure-tts-ssml-synthesis",
+        "name": "V2.4 task Q — AzureTTSProvider.synthesize POSTs SSML to /cognitiveservices/v1 with Bearer auth (test_azure_tts_synthesize_uses_ssml_endpoint)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "azure-tts-token-cached-12h",
+        "name": "V2.4 task Q — AzureTTSProvider token cache holds for 12h then refreshes (test_azure_tts_token_cached_12h)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "elevenlabs-voice-clone-multipart-upload",
+        "name": "V2.4 task Q — tts_elevenlabs.clone_voice POSTs multipart/form-data to /v1/voices/add (test_elevenlabs_clone_voice_uploads_multipart)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "voice-library-register-list-delete",
+        "name": "V2.4 task Q — VoiceLibrary.register_voice / list_voices / delete_voice CRUD round-trips (test_voice_library_register_list_delete)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "voice-library-tenant-quota-enforced",
+        "name": "V2.4 task Q — voice quotas enforce per-tenant (max_cloned_voices_per_tenant, max_tts_minutes_per_month)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "voice-library-preview-endpoint",
+        "name": "V2.4 task Q — POST /voice-library/voices/{id}/preview returns VoicePreviewResponse (test_voice_library_preview_endpoint)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "mos-prediction-model-5-quality-features",
+        "name": "V2.5 task 2 — predict_mos returns 1.0-5.0 from QualityFeatures (signal_to_noise_ratio_db, spectral_flatness, pitch_variance_hz, silence_ratio_pct, duration_consistency_pct) — test_predict_mos_perfect_audio_returns_5 + test_predict_mos_noisy_audio_returns_lower + test_predict_mos_silence_heavy_returns_lower + test_predict_mos_consistent_pure_python_fallback",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "quality-features-extracted-from-mp3",
+        "name": "V2.5 task 2 — extract_features(mp3_path) returns QualityFeatures with all 5 numeric fields populated even when pydub/numpy are unavailable — test_extract_features_returns_5_fields",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ab-test-framework-paired-t-test",
+        "name": "V2.5 task 2 — ABTestRunner.run_test picks the winning voice via paired t-test (n>=30) or Mann-Whitney U (n<30) with effect size — test_ab_test_runner_picks_winner_voice_a + test_ab_test_runner_picks_winner_voice_b_tied",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "ab-test-result-storage-persists",
+        "name": "V2.5 task 2 — ABTestStore.record_test / record_result / get_test_results round-trip per-chapter scores in SQLite — test_ab_test_result_storage_persists",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "voice-leaderboard-returns-top-20-by-mos",
+        "name": "V2.5 task 2 — GET /voice-library/leaderboard?metric=mos ranks voices by mean MOS (high→best); /leaderboard/{voice}/history returns newest-first scores; POST /ab-tests + /run + GET /result round-trip a winner — test_leaderboard_returns_top_20_by_mos + test_voice_history_returns_per_voice_scores + test_create_and_run_ab_test_returns_winner",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-listing-owner-always-visible",
+        "name": "V2.7 task 1 — marketplace.list_test returns the listing for the owner even when visibility=PRIVATE and opt-ins=0 (test_marketplace_listing_owner_always_visible)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-anonymization-strips-tenant-id",
+        "name": "V2.7 task 1 — PrivacyControl.redact_pii hashes owner_tenant_id with rotating salt for ANONYMIZED_PUBLIC listings (test_marketplace_anonymization_strips_tenant_id)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-opt-in-required-for-anonymized-public",
+        "name": "V2.7 task 1 — non-owner viewer is denied until they opt in AND the k≥5 gate passes (test_marketplace_opt_in_required_for_anonymized_public)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-privacy-control-can-view",
+        "name": "V2.7 task 1 — PrivacyControl.can_view enforces PRIVATE / ANONYMIZED_PUBLIC / ATTRIBUTED_PUBLIC ladder (test_marketplace_privacy_control_can_view)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-api-create-listing-from-ab-test",
+        "name": "V2.7 task 1 — POST /ab-marketplace/listings hydrates MOS from completed A/B test (test_api_create_listing_from_ab_test)",
+        "weight": 0.043478,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "marketplace-leaderboard-aggregated-across-tenants",
+        "name": "V2.7 task 1 — GET /ab-marketplace/leaderboard/voices aggregates mean MOS per voice across all ANONYMIZED_PUBLIC listings (test_api_global_voice_leaderboard_aggregated)",
+        "weight": 0.043484,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-epub-tts/sample-chapter.json",
+        "golden_path": "scripts/__fixtures__/publishing-epub-tts/golden/sample-chapter.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-epub-tts/sample-voice-request.json",
+        "golden_path": "scripts/__fixtures__/publishing-epub-tts/golden/sample-voice-request.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/publishing-epub-tts/sample-elevenlabs-request.json",
+        "golden_path": "scripts/__fixtures__/publishing-epub-tts/golden/sample-elevenlabs-request.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260704-publishing-epub-tts-init",
+    "snapshot_ref": "packages/publishing-epub-tts/snapshots/evolve-20260704-publishing-epub-tts-init/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-EPUB-001",
+        "description": "ebooklib / lxml / markdown not installed",
+        "probability": "low",
+        "impact": "low",
+        "mitigation": "Hard deps in W6+; build() raises EbooklibNotInstalledError with install hint if missing; tests skip cleanly via pytest.importorskip"
+      },
+      {
+        "id": "R-EDGE-002",
+        "description": "Microsoft Edge TTS rate-limits the chapter (e.g. 5k chars/sec cap)",
+        "probability": "medium",
+        "impact": "low",
+        "mitigation": "Chapter-hash cache (~/.novel-fusion/mp3_cache/{md5}.mp3) — repeat calls for the same (voice, text) hit disk and skip the network call; W7 batch helper reuses the cache across the whole novel"
+      },
+      {
+        "id": "R-EL-003",
+        "description": "ElevenLabs API returns 401/429 (key revoked, quota exhausted) or the service is down",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "MCP tts_chapter tool returns a clean JSON error envelope with backend='elevenlabs'; clients can fall back to backend='edge' on the same chapter; MissingApiKeyError (ValueError subclass) is raised for empty keys before any HTTP call"
+      },
+      {
+        "id": "R-EPUB-004",
+        "description": "web_monolith.ws module unavailable at runtime — emit_publishing_event cannot reach the WS EventBus, so the editorial dashboard never receives epub-built / mp3-synthesized events.",
+        "probability": "low",
+        "impact": "low",
+        "mitigation": "Lazy `from web_monolith.ws import emit_publishing_event` inside the publishing functions; broad `except Exception` swallows ImportError + RuntimeError; EPUB + TTS still complete, only the dashboard update is skipped silently. Tests mock the import path to verify both the happy and missing-bus paths."
+      },
+      {
+        "id": "R-EL-005",
+        "description": "V2.4 task Q — ElevenLabs /v1/voices/add returns 429 when a tenant pushes many clones in parallel or hits the per-account voice-add rate limit (default 5 req/min).",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "Route layer guards with QuotaChecker.max_cloned_voices_per_tenant BEFORE issuing the upload; on HTTP 429 the route returns 429 (not 500) with the retry-after header; clone_voice()'s httpx.Client surfaces the status via raise_for_status(); the marketplace UI shows 'try again in N seconds' from the header."
+      },
+      {
+        "id": "R-VLIB-006",
+        "description": "V2.4 task Q — Voice cloning quality varies dramatically with sample audio (noisy mic, low sample rate, single short clip). Even when the API call succeeds the resulting voice_id produces garbled output.",
+        "probability": "high",
+        "impact": "medium",
+        "mitigation": "Voice sample quality guidelines published in deployment.md Path L (24kHz mono WAV ≥1 minute recommended). Marketplace UI surfaces 'voice quality: sample #1 low SNR' warnings when sample_wav_metadata returns poor bitrate. VoiceRecord stores sample_paths so admins can manually delete + re-clone. Preview endpoint lets tenants audition a clone before assigning it to a chapter."
+      },
+      {
+        "id": "R-MOS-007",
+        "description": "V2.5 task 2 — MOS prediction model accuracy depends on the labelled training data. Cold-start for a brand-new cloned voice (no human-rated baseline) leaves the regression under-calibrated; the predicted MOS may swing ±0.5 vs the actual ITU-T P.800 listener score, causing the leaderboard to mis-rank voices. The model is also brittle to MP3 codec artefacts (re-encoding through podcasting pipelines introduces spectral tilt that the SNR estimator interprets as noise).",
+        "probability": "medium",
+        "impact": "medium",
+        "mitigation": "Cold-start: collect 50+ human-rated samples per locale before trusting the leaderboard for production routing (deployment.md Path N). MOS predictions are ADVISORY only — the route layer never blocks chapter commits on a low MOS (V1.7 #19 contract preserved). Retrain the regression coefficients quarterly against the rated pool and ship via the V2.5 ADR-0032 closeout. Codec tilt: extract_features falls back to metadata-only stubs when pydub/numpy are absent; production deployments pin scipy>=1.11 so the spectral estimator has a stable FFT."
+      },
+      {
+        "id": "R-MKTP-008",
+        "description": "V2.7 task 1 — Privacy breach via re-identification with a small dataset. A single tenant's MOS pattern (voice pair + a narrow chapter sample) can be distinctive enough that even a salted hash of the owner_tenant_id leaks when the public marketplace has fewer than k=5 unique opt-in tenants. An adversary could cross-reference two ANONYMIZED_PUBLIC listings and infer the cloning relationship.",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "k-anonymity threshold k>=5: Marketplace.search + Marketplace.list_test refuse to serve an ANONYMIZED_PUBLIC listing until the marketplace_views table holds >=5 distinct opted-in tenants; PrivacyControl.redact_pii uses a 90-day rotating salt (sha256(salt|tenant_id) prefix) so the hash breaks long-term correlation; PrivacyControl.audit_view emits an AB_MARKETPLACE_VIEW row to the V2.1 audit chain for every cross-tenant read; deployment.md Path Q documents opt-in/opt-out UX + 90-day salt rotation policy."
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-04T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T23:30:00Z",
+    "v18_ws_integration_at": "2026-07-04T23:30:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000007"
+  },
+  "_design_notes": {
+    "name": "novel-fusion-publishing-epub-tts",
+    "description": "EPUB builder (ebooklib) + Edge TTS + ElevenLabs TTS. Phase 5 S3 W6-W7 real implementation.",
+    "phase": 5,
+    "sub_sprint": "S3",
+    "week": "W6-W7",
+    "hard_dependencies": {
+      "ebooklib": "epub.build + epub.build_metadata (W6)",
+      "edge-tts": "tts_edge.synthesize + synthesize_batch (W6)",
+      "markdown": "renders chapter markdown to HTML before epub packing (W6)",
+      "httpx": "tts_elevenlabs.synthesize + list_voices (W7)"
+    },
+    "contracts": {
+      "epub.build": {
+        "signature": "build(chapters: list[str], title: str, author: str, output: Path) -> Path",
+        "errors": [
+          "ValueError (empty chapters / empty title / empty author)",
+          "EbooklibNotInstalledError (RuntimeError)"
+        ]
+      },
+      "epub.build_metadata": {
+        "signature": "build_metadata(chapters: list[str], title: str, author: str) -> dict",
+        "returns": "{title, author, language, chapter_count, chapter_hashes, slug_prefixes}"
+      },
+      "tts_edge.synthesize": {
+        "signature": "synthesize(text: str, voice: str, output: Path, cache_dir: Path | None = None) -> Path",
+        "cache": "md5(voice + NUL + text) → ~/.novel-fusion/mp3_cache/{md5}.mp3 (overridable via NOVEL_FUSION_CACHE_DIR)",
+        "errors": [
+          "ValueError (empty text / empty voice)",
+          "EdgeTtsNotInstalledError (RuntimeError)"
+        ]
+      },
+      "tts_edge.synthesize_batch": {
+        "signature": "synthesize_batch(texts: list[str], voice: str, output_dir: Path, cache_dir: Path | None = None) -> list[Path]",
+        "behavior": "Sequential; each chapter hits the per-chapter cache; output names are ``{idx:04d}-{key12}.mp3``"
+      },
+      "tts_edge.main": {
+        "kind": "console-script",
+        "entry_point": "novel-fusion-tts",
+        "args": [
+          "--text",
+          "--voice",
+          "--output"
+        ]
+      },
+      "tts_elevenlabs.synthesize": {
+        "signature": "synthesize(text: str, voice_id: str, api_key: str, output: Path, model_id: str = 'eleven_monolingual_v1', timeout: float = 60.0) -> Path",
+        "http": "POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id} with header xi-api-key, body {text, model_id}, streamed to disk (httpx.Client.stream)",
+        "errors": [
+          "MissingApiKeyError (ValueError subclass — V1.7 #20 gate)",
+          "ValueError (empty text / empty voice_id)",
+          "httpx.HTTPStatusError (non-2xx)"
+        ]
+      },
+      "tts_elevenlabs.list_voices": {
+        "signature": "list_voices(api_key: str, timeout: float = 60.0) -> list[dict]",
+        "http": "GET https://api.elevenlabs.io/v1/voices with header xi-api-key"
+      }
+    },
+    "mcp_tool_wiring": {
+      "added_in": "W7",
+      "tools": [
+        {
+          "name": "export_pdf",
+          "calls": "publishing_latex.pipeline.publish(project_root, 'pdf')",
+          "project_root_discovery": "_resolve_project_root() checks PROJECTS_ROOT/{id} (memory_persistent) then ~/.novel-fusion/vectors/{id} (memory_pkg fallback)"
+        },
+        {
+          "name": "export_epub",
+          "calls": "publishing_epub_tts.epub.build(chapters, title, author, output)",
+          "chapters_source": "GET /projects/{id}/chapters (V1.6 in-process TestClient)"
+        },
+        {
+          "name": "tts_chapter",
+          "calls": "publishing_epub_tts.tts_edge.synthesize OR publishing_epub_tts.tts_elevenlabs.synthesize based on backend argument",
+          "text_source": "either ``text`` arg OR (project_id, chapter_id) → GET /projects/{id}/chapters"
+        }
+      ]
+    }
+  }
+}

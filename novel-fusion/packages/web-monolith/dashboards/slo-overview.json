@@ -1,0 +1,289 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "uid": "novel-fusion-slo-overview",
+  "title": "Novel-Fusion SLO Overview",
+  "tags": ["novel-fusion", "v2.2", "slo", "observability"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {"from": "now-30d", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {"text": "Prometheus", "value": "prometheus"}
+      },
+      {
+        "name": "slo",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "${ds}"},
+        "query": "label_values(ws_event_delivery_latency_seconds_bucket, slo)",
+        "refresh": 1,
+        "includeAll": true,
+        "current": {"text": "All", "value": "$__all"}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "gauge",
+      "title": "SLO Compliance (30d burn vs budget)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1.5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 0.5},
+              {"color": "red", "value": 1.0}
+            ]
+          }
+        }
+      },
+      "options": {
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "expr": "slo:burn_rate:30d{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "WS Event Delivery Latency p99 (200ms SLO overlay)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 0.2}
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {"mode": "line"}
+          }
+        }
+      },
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]},
+        "tooltip": {"mode": "single", "sort": "none"}
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(ws_event_delivery_latency_seconds_bucket[5m])))",
+          "legendFormat": "p99 latency",
+          "refId": "A"
+        }
+      ],
+      "thresholds": [
+        {"value": 0.2, "colorMode": "critical", "op": "gt", "fill": true, "line": true, "yaxis": "left"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "heatmap",
+      "title": "Publishing Pipeline p95 by kind (LaTeX/EPUB/TTS)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 9},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {"hideFrom": {"tooltip": false, "viz": false, "legend": false}}
+        }
+      },
+      "options": {
+        "calculate": false,
+        "yAxis": {"axisPlacement": "left", "unit": "s", "decimals": 0},
+        "color": {"mode": "scheme", "scheme": "Spectral", "exponent": 0.5, "fill": "dark-orange", "scale": "exponential", "steps": 64, "reverse": true},
+        "tooltip": {"show": true, "showHistogram": false}
+      },
+      "targets": [
+        {
+          "expr": "sum by (le, kind) (rate(publishing_pipeline_duration_seconds_bucket{kind=~\"latex|epub|tts\"}[5m]))",
+          "format": "heatmap",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "L3 Commit Gate p99 (500ms SLO overlay)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 9},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 0.5}
+            ]
+          },
+          "custom": {"thresholdsStyle": {"mode": "line"}}
+        }
+      },
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]},
+        "tooltip": {"mode": "single", "sort": "none"}
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(l3_commit_duration_seconds_bucket[5m])))",
+          "legendFormat": "p99 commit",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "WS Queue Depth p99 (depth<100 SLO overlay)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 18},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 100}
+            ]
+          },
+          "custom": {"thresholdsStyle": {"mode": "line"}}
+        }
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "expr": "quantile(0.99, ws_queue_depth)",
+          "legendFormat": "p99 queue depth",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "alertlist",
+      "title": "Burn Rate Alerts (last 24h)",
+      "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 18},
+      "options": {
+        "alertName": "Slo.*Burn",
+        "dashboardAlerts": false,
+        "alertInstanceLabelFilter": "",
+        "alertState": "all",
+        "groupMode": "default",
+        "groupSort": "default",
+        "showOptions": "current",
+        "maxItems": 20
+      }
+    },
+    {
+      "id": 7,
+      "type": "bargauge",
+      "title": "SLO Budget Remaining (30d)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 27},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 0.25},
+              {"color": "green", "value": 0.5}
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "expr": "slo:budget_remaining:30d{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Top Errors (last 24h, grouped by endpoint)",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 27},
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"displayName": "value", "desc": true}],
+        "sortOrder": "desc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "endpoint"},
+           "properties": [{"id": "displayName", "value": "Endpoint"}]},
+          {"matcher": {"id": "byName", "options": "value"},
+           "properties": [{"id": "displayName", "value": "Error Count"}]}
+        ]
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum by (endpoint) (increase(http_requests_total{status=~\"5..\"}[24h])))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{endpoint}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

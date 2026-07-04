@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-fusion-llm-adapter"
-version = "0.2.0"
+version = "1.0.0"
 description = "L1 unified LLM provider abstraction (novel-fusion Phase 1 implementation)"
 readme = "README.md"
 requires-python = ">=3.11"

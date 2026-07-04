@@ -1,0 +1,7 @@
+{
+  "chapter_id": "ch_fixture",
+  "version_label": "v0",
+  "frontmatter": {"title": "Fixture", "tags": "test"},
+  "body": "Body of the fixture chapter.",
+  "threads": [{"thread_id": "t_f1", "status": "planted"}]
+}

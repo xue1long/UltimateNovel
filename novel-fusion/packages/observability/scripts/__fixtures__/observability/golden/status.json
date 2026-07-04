@@ -1,0 +1,11 @@
+{
+  "required_keys": [
+    "task_id",
+    "current_state",
+    "previous_state",
+    "last_committed_chapter",
+    "health",
+    "active_foreshadow_count"
+  ],
+  "health_enum": ["ok", "degraded", "blocked"]
+}

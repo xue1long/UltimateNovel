@@ -1,0 +1,96 @@
+# Novel-Fusion Web Monolith — V1.7+ development override
+#
+# Drop-in companion to `docker-compose.yml`.  Compose auto-merges files
+# matching `docker-compose.override.yml`, so a `docker compose up --build`
+# from `packages/web-monolith/` will use this overlay in addition to the
+# production stack.
+#
+# Usage (development — mounts the live source tree):
+#
+#     docker compose \
+#         -f packages/web-monolith/docker-compose.yml \
+#         -f packages/web-monolith/docker-compose.override.yml \
+#         -p novel-fusion up
+#
+# The override does three things:
+#
+#   1. Mount the `novel-fusion/` monorepo into the container so devs can
+#      edit Python code without rebuilding the image.  Edits to a package
+#      that is installed editable become visible on the next uvicorn
+#      reload (or process restart if --reload isn't on).
+#   2. Set NOVEL_FUSION_PROJECTS_ROOT to a path inside the mounted tree so
+#      chapter state survives `docker compose down` (no named volume
+#      needed for the dev loop).
+#   3. Re-expose port 8765 to the host and ensure REDIS_URL points at the
+#      compose-internal redis service.
+#
+# NOTE: do NOT use this file in production.  The override bypasses the
+# named `novel-fusion-data` volume and writes state into the bind mount.
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: packages/web-monolith/Dockerfile
+    image: novel-fusion-web:0.7.0-dev
+    container_name: novel-fusion-web-dev
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      # Persist chapter state inside the bind-mounted workspace so devs
+      # can inspect / wipe it without touching Docker volumes.
+      NOVEL_FUSION_PROJECTS_ROOT: /workspace/.novel-fusion/projects
+      # Default EventBus broker (compose-internal redis).  Unset to fall
+      # back to in-process EventBus for single-worker development.
+      REDIS_URL: redis://redis:6379/0
+      # Surface dev-friendly log levels; production stacks should override.
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      # Live source tree — editable installs inside the image keep
+      # resolving through this mount.
+      - ../..:/workspace
+      # Anonymous volume on /app/web-monolith/src and the other editable
+      # package src/ dirs would shadow the bind mount; we keep them as
+      # part of the image so uvicorn --reload sees fresh code on save.
+    working_dir: /workspace/packages/web-monolith
+    command:
+      - uvicorn
+      - web_monolith.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8765"
+      - --reload
+      - --reload-dir
+      - /workspace/packages/web-monolith/src
+      - --reload-dir
+      - /workspace/packages/llm-adapter
+      - --reload-dir
+      - /workspace/packages/memory
+      - --reload-dir
+      - /workspace/packages/workflow-engine
+      - --reload-dir
+      - /workspace/packages/quality-gate
+      - --reload-dir
+      - /workspace/packages/agent-pool
+      - --reload-dir
+      - /workspace/packages/skill-pack
+      - --reload-dir
+      - /workspace/packages/publishing-latex
+      - --reload-dir
+      - /workspace/packages/publishing-epub-tts
+      - --reload-dir
+      - /workspace/packages/publishing-cover-scheduler
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8765/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-fusion-workflow-engine"
-version = "0.1.0-frame"
+version = "1.0.0"
 description = "L3 11-state novel-writing workflow engine with commit/redo semantics (novel-fusion Phase 0 framework stub)"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -36,7 +36,7 @@ from typing import Any, Awaitable, Callable, Optional, Tuple, Union
 
 from .state_machine import WorkflowState
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 # Hard cap on revision rounds before we degrade to human_review_packet.

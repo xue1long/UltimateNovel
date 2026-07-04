@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 
 # Vector store location: ~/.novel-fusion/vectors/<project_id>/

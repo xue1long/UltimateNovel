@@ -1,0 +1,7 @@
+{
+  "project_root": ".",
+  "outline_md": "outline.md",
+  "pacing_json": "pacing.json",
+  "expect_valid": true,
+  "outline_plan_heading": "Chapter 1"
+}

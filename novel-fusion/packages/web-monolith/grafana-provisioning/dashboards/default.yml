@@ -1,0 +1,20 @@
+# Grafana dashboard provisioning for novel-fusion (V1.9 / ADR-0026 §3.3).
+#
+# Wires the on-disk ``/var/lib/grafana/dashboards`` directory into the
+# Grafana UI so the operator sees the overview dashboard on first
+# login.  Disable the provider (set ``disableDeletion: false`` and
+# remove the entry) to manage dashboards manually via the UI.
+
+apiVersion: 1
+
+providers:
+  - name: novel-fusion
+    orgId: 1
+    folder: novel-fusion
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

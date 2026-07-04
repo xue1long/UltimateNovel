@@ -28,7 +28,7 @@ from .sqlite_ts import SQLiteTimeSeries
 from .state import JSONState
 from .vector import VectorStore
 
-__version__ = "0.2.0"  # W2 implementation
+__version__ = "1.0.0"  # V2.0.0 stable (per ADR-0027)
 
 __all__ = [
     "JSONState",

@@ -1,0 +1,67 @@
+# Prometheus Alertmanager inhibit rules + route rules (V2.5 / ADR-0030).
+# ==========================================================================
+# Single source of truth for alert-noise reduction.  Consumed by:
+#
+#   * AlertNoiseReducer.to_alertmanager_inhibits() — emitted under
+#     ``inhibit_rules:`` in dashboards/alertmanager.yml.
+#   * Route tests (tests/test_alert_tuning_v25.py) — assert P0 → PagerDuty,
+#     P1 → Slack, P2 → email digest.
+#
+# Each inhibit rule suppresses the ``target`` alert for ``duration``
+# minutes whenever the ``source`` alert is firing AND the ``match``
+# labels agree on both alerts.  This is the canonical Prometheus
+# Alertmanager schema; no custom Python matching logic is involved
+# (see observability/alert_noise.py).
+#
+# Three baseline inhibit pairs wired by V2.5:
+#
+#   1. WSQueueDepthTooHigh (P0) → WSQueueDepthHigh (P1) for 30 minutes
+#      When the P0 fires we already know the queue is severely degraded;
+#      the P1 ticket would just be noise.  Suppress for 30m so on-call
+#      sees one clean page instead of a P0+P1 double-pager.
+#
+#   2. L3CommitDown (P0) → L3CommitSlow (P1) for 15 minutes
+#      Same idea for the L3 commit gate: if the service is down we don't
+#      need to also surface a P1 latency ticket for 15m.
+#
+#   3. CoreBodyAuditFailed (P0) → CoreBodyAuditSlow (P1) for 60 minutes
+#      Core-body leaks are release-blocking; the P1 "slow" alert is a
+#      lagging indicator that adds no signal once the P0 has fired.  We
+#      suppress for an hour so the postmortem cleanup isn't drowned in
+#      alert noise.
+#
+# Route rules drive Alertmanager's ``route.routes[]`` array:
+#
+#   P0 → pagerduty-p0  (page on-call immediately)
+#   P1 → slack-p1      (post into #oncall-alerts for 1h SLA ticket)
+#   P2 → email-digest-p2 (roll into the daily engineering digest)
+#
+# See dashboards/alertmanager.yml for the receiver definitions.
+
+inhibit_rules:
+  - source: WSQueueDepthTooHigh
+    target: WSQueueDepthHigh
+    match: { service: ws }
+    duration: 30m
+  - source: L3CommitDown
+    target: L3CommitSlow
+    match: { service: l3 }
+    duration: 15m
+  - source: CoreBodyAuditFailed
+    target: CoreBodyAuditSlow
+    match: { service: audit }
+    duration: 60m
+
+route_rules:
+  - severity: p0
+    receiver: pagerduty-p0
+    team: web-monolith
+    group_by: [alertname, service]
+  - severity: p1
+    receiver: slack-p1
+    team: web-monolith
+    group_by: [alertname, service]
+  - severity: p2
+    receiver: email-digest-p2
+    team: web-monolith
+    group_by: [alertname, service]

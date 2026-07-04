@@ -1,0 +1,254 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "uid": "novel-fusion-slo-budget-remaining",
+  "title": "Novel-Fusion SLO Budget Remaining",
+  "tags": ["novel-fusion", "v2.5", "slo", "budget", "observability"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {"from": "now-30d", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {"text": "Prometheus", "value": "prometheus"}
+      },
+      {
+        "name": "slo",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "${ds}"},
+        "query": "label_values(slo:burn_rate:30d, slo)",
+        "refresh": 1,
+        "includeAll": true,
+        "current": {"text": "All", "value": "$__all"}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "bargauge",
+      "title": "SLO Budget Consumed (30d)",
+      "description": "Bar gauge per SLO: red > 80%, yellow > 50%, green < 50%. Source: slo:burn_rate:30d",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 0.5},
+              {"color": "red", "value": 0.8}
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "expr": "1 - slo:budget_remaining:30d{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "30-day Burn Rate Timeline (per SLO)",
+      "description": "Multi-window burn rate per SLO. Crossing 1.0x means budget is being consumed faster than linearly.",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {"lineWidth": 2, "fillOpacity": 10},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 1.0},
+              {"color": "red", "value": 6.0}
+            ]
+          }
+        }
+      },
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "expr": "slo:burn_rate:1h{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}} 1h",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:burn_rate:6h{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}} 6h",
+          "refId": "B"
+        },
+        {
+          "expr": "slo:burn_rate:1d{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}} 1d",
+          "refId": "C"
+        },
+        {
+          "expr": "slo:burn_rate:30d{slo=~\"$slo\"}",
+          "legendFormat": "{{slo}} 30d",
+          "refId": "D"
+        }
+      ],
+      "thresholds": [
+        {"value": 1.0, "colorMode": "warning", "op": "gt", "fill": false, "line": true, "yaxis": "left"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Error Budget Exhaustion Forecast",
+      "description": "Linear-regression projection of when each SLO's 30d budget will run out at the current 1h burn rate. Days remaining; negative = already exhausted.",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 9},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 7},
+              {"color": "green", "value": 30}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+        "colorMode": "background",
+        "graphMode": "area",
+        "orientation": "horizontal",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "(1 - slo:budget_remaining:30d{slo=~\"$slo\"}) / clamp_min(slo:burn_rate:1h{slo=~\"$slo\"}, 0.001) * 30",
+          "legendFormat": "{{slo}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Top Offenders (top 10 endpoints by error rate, last 24h)",
+      "description": "Endpoints ranked by 5xx error rate over the last 24h. Drives the P1 ticket triage queue.",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 9},
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"displayName": "Error Rate", "desc": true}],
+        "sortOrder": "desc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {"align": "auto", "cellOptions": {"type": "auto"}}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "endpoint"},
+           "properties": [{"id": "displayName", "value": "Endpoint"}]},
+          {"matcher": {"id": "byName", "options": "value"},
+           "properties": [{"id": "displayName", "value": "Error Count"}]},
+          {"matcher": {"id": "byName", "options": "rate"},
+           "properties": [{"id": "displayName", "value": "Error Rate (per s)"},
+                          {"id": "unit", "value": "ops"}]}
+        ]
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum by (endpoint) (rate(http_requests_total{status=~\"5..\"}[24h])))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{endpoint}}",
+          "refId": "A"
+        },
+        {
+          "expr": "topk(10, sum by (endpoint) (rate(http_requests_total{status=~\"5..\"}[5m])))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{endpoint}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Alert Volume vs Alerts Silenced (last 24h)",
+      "description": "Bar chart comparing alerts_fired_total (left bar) vs alerts_inhibited_total (right bar) per severity. Source: recording rules in dashboards/recording_rules.yml.",
+      "datasource": {"type": "prometheus", "uid": "${ds}"},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 18},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {"lineWidth": 1, "fillOpacity": 70, "gradientMode": "opacity"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "vertical",
+        "legend": {"displayMode": "list", "placement": "bottom", "calcs": ["sum"]},
+        "tooltip": {"mode": "multi", "sort": "desc"},
+        "stacking": "group"
+      },
+      "targets": [
+        {
+          "expr": "sum by (severity) (increase(alerts_fired_total[24h]))",
+          "legendFormat": "{{severity}} fired",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (severity) (increase(alerts_inhibited_total[24h]))",
+          "legendFormat": "{{severity}} silenced",
+          "refId": "B"
+        }
+      ]
+    }
+  ]
+}

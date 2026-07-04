@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "agent-pool.normalizer",
+  "name": "Normalizer Agent",
+  "version": "1.0.0",
+  "reuse": "idea-only",
+  "lineage": [
+    {
+      "source": "inkos",
+      "license": {
+        "spdx_id": "AGPL-3.0-or-later",
+        "compatible": false,
+        "commercial_evidence": null
+      },
+      "reuse": "idea-only",
+      "notes": "10-agent topology (Radar/Planner/.../Reviser) — AGPL-3.0, zero code reuse, only topology + prompt structure borrowed per ADR-0003 §4.2"
+    }
+  ],
+  "public_api": {
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ctx": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "ctx"
+      ]
+    },
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ]
+    },
+    "error_schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    }
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.ai_tic_caps",
+      "injection": "read"
+    }
+  ],
+  "status": "implemented",
+  "deferred_reason": "Phase 4 W4 landed: module implemented at packages/agent-pool/src/agent_pool/normalizer.py",
+  "package": {
+    "name": "agent-pool.normalizer",
+    "version": "1.0.0",
+    "description": "L4 Normalizer Agent — InkOS 10-agent topology (Phase 4 W4)"
+  },
+  "license": {
+    "spdx_id": "AGPL-3.0-or-later",
+    "evidence_path": "LICENSE",
+    "reuse": "idea-only"
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "quality_gates": {
+    "dimensions": [
+      {
+        "id": "normalizer.slop-detector",
+        "name": "L5 novelforge slop detector",
+        "weight": 0.34,
+        "threshold": 0.85,
+        "evaluator": "llm-judge",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      },
+      {
+        "id": "normalizer.canon-guard",
+        "name": "L5 novelforge canon guard",
+        "weight": 0.33,
+        "threshold": 0.85,
+        "evaluator": "llm-judge",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      },
+      {
+        "id": "normalizer.prose-rhythm",
+        "name": "L5 novelforge prose rhythm",
+        "weight": 0.33,
+        "threshold": 0.85,
+        "evaluator": "rule-linter",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      }
+    ],
+    "min_pass_rate": 0.85
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-agent-pool-normalizer-deferred",
+    "snapshot_ref": "packages/agent-pool/agents/normalizer/snapshots/evolve-20260703-agent-pool-normalizer-deferred/merged.md"
+  },
+  "tests": {
+    "fixtures": [],
+    "regression_suite": "packages/agent-pool/agents/normalizer/tests/test_normalizer.py"
+  },
+  "audit": {
+    "fused_at": "2026-07-03T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T00:00:00Z",
+    "source_aggregate_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter",
+      "config": {
+        "stub": true
+      }
+    }
+  }
+}

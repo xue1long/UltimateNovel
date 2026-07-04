@@ -1,7 +1,17 @@
 {
   "schema_version": "1.0.0",
+  "package": {
+    "name": "agent-pool",
+    "version": "1.0.0",
+    "description": "L4 Agent Pool: unified registry + dispatch for 14 planned agents (3 fusion-specific + 10 InkOS topology + 1 webnovel). Phase 2 delivers base framework + SlopJudge/CanonGuard/ParallelProseCritic."
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
   "module_id": "agent-pool",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "layer": "L4",
   "purpose": "L4 Agent Pool: unified registry + dispatch for 14 planned agents (3 fusion-specific + 10 InkOS topology + 1 webnovel). Phase 2 delivers base framework + SlopJudge/CanonGuard/ParallelProseCritic.",
   "lineage": [
@@ -72,7 +82,11 @@
       "purpose": "agent dispatch 遥测指标上报列表"
     }
   ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
   "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
     "dimensions": [
       { "id": "repetition", "name": "Slop double-immunity pass rate", "weight": 0.35, "threshold": 0.90, "evaluator": "llm-judge" },
       { "id": "story-bible-consistency", "name": "Canon violation rate", "weight": 0.35, "threshold": 0.95, "evaluator": "llm-judge" },
@@ -95,20 +109,20 @@
     ],
     "regression_suite": "tests/test_base.py"
   },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-agent-pool-base",
+    "snapshot_ref": "packages/agent-pool/snapshots/evolve-20260703-agent-pool-base/merged.md"
+  },
   "risk": {
     "scenarios": [
       { "id": "R-AP-001", "description": "Agent 注册表未初始化即被 dispatch 调用", "probability": "low", "impact": "medium", "mitigation": "dispatch 返回 unknown_agent 错误;不抛异常" },
       { "id": "R-AP-002", "description": "单 agent 运行超时阻塞整个 pool", "probability": "medium", "impact": "high", "mitigation": "Phase 4 加入 asyncio.wait_for 超时;Phase 2 仅做基础框架" }
-    ],
-    "rollback": {
-      "vector": "executor:snapshot:rollback_to:evolve-20260703-agent-pool-base",
-      "snapshot_ref": "packages/agent-pool/snapshots/evolve-20260703-agent-pool-base/merged.md"
-    }
+    ]
   },
   "audit": {
     "fused_at": "2026-07-03T12:00:00Z",
     "fused_by": "skill-evolution-fusion",
     "last_verified_at": "2026-07-03T12:00:00Z",
-    "source_aggregate_hash": "sha256:80ffcb8edde258755e72a555debc3c1f40afc7b9f1ad5460a454521159281c9e"
+    "source_aggregate_hash": "80ffcb8edde258755e72a555debc3c1f40afc7b9f1ad5460a454521159281c9e"
   }
 }

@@ -1,0 +1,79 @@
+{
+  "type": "doc",
+  "attrs": {
+    "chapter_id": "ch_prologue",
+    "frontmatter": {
+      "title": "Prologue",
+      "tags": "fantasy"
+    }
+  },
+  "content": [
+    {
+      "type": "heading",
+      "attrs": { "level": 1 },
+      "content": [
+        { "type": "text", "text": "Prologue" }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "A " },
+        { "type": "text", "text": "whisper", "marks": [{ "type": "em" }] },
+        { "type": "text", "text": " in the dark " },
+        { "type": "text", "text": "echoed", "marks": [{ "type": "strong" }] },
+        { "type": "text", "text": " through " },
+        { "type": "text", "text": "stone", "marks": [{ "type": "code" }] },
+        { "type": "text", "text": "." }
+      ]
+    },
+    {
+      "type": "bulletList",
+      "content": [
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "First beat" }] }
+          ]
+        },
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Second beat" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "orderedList",
+      "content": [
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Open gate" }] }
+          ]
+        },
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Walk through" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "attrs": {},
+      "content": [{ "type": "text", "text": "plain code" }]
+    },
+    {
+      "type": "horizontalRule"
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Final line." }
+      ]
+    }
+  ]
+}

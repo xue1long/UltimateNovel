@@ -1,4 +1,14 @@
 {
+  "68641e3db7438ddaa068b452776dc0d45a4c0bc1b9a69657d35265082558feac": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "standard",
+    "model_used": "stub-standard",
+    "text": "[stub-standard:7514eb28f33df726] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  },
   "a5955a1153925fb51bf27bfaf4e0132d4bda5ca007a907e855efbb992b7f31ef": {
     "cache_hit": false,
     "cost_usd": 0.0,
@@ -36,6 +46,16 @@
     "model_class": "cheap",
     "model_used": "stub-cheap",
     "text": "[stub-cheap:9bc64bff93f5db79] echo: 1 message(s)",
+    "tokens_in": 8,
+    "tokens_out": 16
+  },
+  "ee250589392932798546d60870f98fc3f2334447143619149fbbd92c98b5917a": {
+    "cache_hit": false,
+    "cost_usd": 0.0,
+    "latency_ms": 0,
+    "model_class": "cheap",
+    "model_used": "stub-cheap",
+    "text": "[stub-cheap:1e75337b03780127] echo: 1 message(s)",
     "tokens_in": 8,
     "tokens_out": 16
   }

@@ -1,0 +1,119 @@
+# Alertmanager routing config (V2.5 / ADR-0030).
+# ==========================================================================
+# Receivers are defined inline for the standard novel-fusion topology.
+# In production these point at real PagerDuty + Slack + SMTP endpoints
+# (see deployment.md Path M.1).  The schema is the canonical Alertmanager
+# 0.27+ format — no custom routing logic.
+#
+# Severity routing:
+#   P0 → pagerduty-p0    (page on-call immediately)
+#   P1 → slack-p1        (#oncall-alerts channel for 1h SLA triage)
+#   P2 → email-digest-p2 (rolled into the daily engineering digest)
+#
+# Inhibit rules (Prometheus schema) are loaded from
+# observability/inhibits.yml via AlertNoiseReducer.  Each pair suppresses
+# the lower-severity alert when the higher-severity alert is firing on
+# the same service.  See ADR-0030 §3 for the rationale.
+#
+# Group / wait timings (the standard Google SRE Workbook defaults):
+#   group_wait:       30s   — wait for an initial batch to arrive
+#   group_interval:    5m   — append additional alerts to the same group
+#   repeat_interval:   4h   — resend the page if the alert is still firing
+#
+# The receivers below are stubs: production deploys override them with
+# real integration URLs + secrets via the standard Alertmanager
+# ``webhook_config`` / ``pagerduty_config`` blocks.
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.example.com:587'
+  smtp_from: 'alertmanager@novel-fusion.app'
+  smtp_require_tls: true
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+route:
+  group_by: ['alertname', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'pagerduty-p0'
+  routes:
+    - match: { severity: p0 }
+      receiver: 'pagerduty-p0'
+      group_wait: 10s
+      repeat_interval: 1h
+      continue: false
+    - match: { severity: p1 }
+      receiver: 'slack-p1'
+      group_wait: 30s
+      repeat_interval: 4h
+      continue: false
+    - match: { severity: p2 }
+      receiver: 'email-digest-p2'
+      group_wait: 5m
+      group_interval: 30m
+      repeat_interval: 24h
+      continue: false
+
+receivers:
+  - name: 'pagerduty-p0'
+    pagerduty_configs:
+      - service_key: 'PAGERDUTY_SERVICE_KEY_PLACEHOLDER'
+        send_resolved: true
+        severity: 'critical'
+        description: '{{ .GroupLabels.alertname }} — {{ .CommonAnnotations.summary }}'
+        details:
+          slo: '{{ .CommonLabels.slo }}'
+          team: '{{ .CommonLabels.team }}'
+          runbook_url: '{{ .CommonAnnotations.runbook_url }}'
+  - name: 'slack-p1'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/PLACEHOLDER/PLACEHOLDER/PLACEHOLDER'
+        channel: '#oncall-alerts'
+        send_resolved: true
+        title: '[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }} ({{ .GroupLabels.severity }})'
+        text: |
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          Runbook: {{ .Annotations.runbook_url }}
+          {{ end }}
+  - name: 'email-digest-p2'
+    email_configs:
+      - to: 'eng-digest@novel-fusion.app'
+        send_resolved: false
+        headers:
+          Subject: '[novel-fusion] P2 digest — {{ .Alerts | len }} alerts in last 24h'
+        html: |
+          <h2>P2 alerts digest</h2>
+          <p>{{ .Alerts | len }} alerts in the last 24h.</p>
+          <ul>
+          {{ range .Alerts }}
+          <li><b>{{ .Labels.alertname }}</b> — {{ .Annotations.summary }}</li>
+          {{ end }}
+          </ul>
+
+# ---------------------------------------------------------------------------
+# Inhibit rules (Prometheus schema) — auto-generated from
+# observability/inhibits.yml via AlertNoiseReducer.to_alertmanager_inhibits().
+# Three baseline pairs wired by V2.5:
+#
+#   1. WSQueueDepthTooHigh (P0) → WSQueueDepthHigh (P1) for 30m
+#   2. L3CommitDown (P0)       → L3CommitSlow (P1) for 15m
+#   3. CoreBodyAuditFailed (P0) → CoreBodyAuditSlow (P1) for 60m
+# ---------------------------------------------------------------------------
+inhibit_rules:
+  - source_matchers: ['alertname="WSQueueDepthTooHigh"']
+    target_matchers: ['alertname="WSQueueDepthHigh"']
+    matchers: ['service="ws"']
+    equal: ['alertname', 'service']
+  - source_matchers: ['alertname="L3CommitDown"']
+    target_matchers: ['alertname="L3CommitSlow"']
+    matchers: ['service="l3"']
+    equal: ['alertname', 'service']
+  - source_matchers: ['alertname="CoreBodyAuditFailed"']
+    target_matchers: ['alertname="CoreBodyAuditSlow"']
+    matchers: ['service="audit"']
+    equal: ['alertname', 'service']

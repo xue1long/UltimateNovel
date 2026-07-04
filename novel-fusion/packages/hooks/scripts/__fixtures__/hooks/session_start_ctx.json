@@ -1,0 +1,9 @@
+{
+  "project_root": ".",
+  "task_id": "evolve-fixture-session-start",
+  "expect": {
+    "ok": true,
+    "state_required_keys": ["last_state", "ts"],
+    "active_foreshadows_non_negative": true
+  }
+}

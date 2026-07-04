@@ -1,0 +1,16 @@
+{
+  "expected_test_results": {
+    "test_run_spawns_and_kills_stub": "pass",
+    "test_window_config_resolves_dist": "pass",
+    "test_manifest_validates_against_schema": "pass",
+    "test_resolve_uvicorn_binary_smoke": "pass",
+    "test_tray_builder_compiles": "pass",
+    "test_fs_assoc_parses_project_json": "pass",
+    "test_sidecar_path_is_novel_fusion_dir": "pass",
+    "test_dispatch_outcome_roundtrip": "pass"
+  },
+  "expected_total_pass": 8,
+  "expected_total_fail": 0,
+  "expected_skip": 0,
+  "notes": "Golden output for novel-fusion V1.7 Phase 5 S1.W2; matches the 8 smoke tests declared in tests/smoke.rs."
+}

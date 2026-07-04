@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 # Required segments to LOAD before commit. If any is missing, BLOCK.

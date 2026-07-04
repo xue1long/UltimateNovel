@@ -19,11 +19,22 @@ from typing import TYPE_CHECKING
 
 from .sqlite_ts import SQLiteTimeSeries
 from .state import JSONState
+from .rules import load_threshold
 
 if TYPE_CHECKING:
     pass
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
+
+
+# Pain-Grade failure-rate threshold — read from rules.json with the
+# documented default of 0.15 (overdue thread ratio that escalates pain
+# to Grade A). Lives at module import so ``ForeshadowLedger.__init__``
+# can still accept an explicit override for tests.
+_PAIN_FAILURE_RATE_THRESHOLD = load_threshold(
+    "evolution_factory.novel_fusion.pain.failure_rate_threshold",
+    default=0.15,
+)
 
 
 class ThreadState(str, Enum):
@@ -124,7 +135,7 @@ class ForeshadowLedger:
         self,
         state: JSONState,
         sqlite: SQLiteTimeSeries,
-        pain_threshold: float = 0.15,
+        pain_threshold: float = _PAIN_FAILURE_RATE_THRESHOLD,
     ) -> None:
         self.state = state
         self.sqlite = sqlite

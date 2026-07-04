@@ -13,6 +13,20 @@ import time
 from typing import Any
 
 from .base import Agent, AgentResult, register
+from .rules import load_threshold
+
+
+# Verdict boundaries for the 3-dim tribunal (read from rules.json;
+# safe defaults preserve the original Phase 2 behavior if rules.json is
+# missing or the path is absent).
+_CLEAN_THRESHOLD = load_threshold(
+    "evolution_factory.novel_fusion.quality_gate.parallel_prose_critic_weights.clean_threshold",
+    default=0.6,
+)
+_REVISE_THRESHOLD = load_threshold(
+    "evolution_factory.novel_fusion.quality_gate.parallel_prose_critic_weights.revise_threshold",
+    default=0.3,
+)
 
 
 @register
@@ -35,7 +49,7 @@ class ParallelProseCritic(Agent):
         }
         avg = sum(scores.values()) / 3
         verdict = (
-            "clean" if avg >= 0.6 else ("revise" if avg >= 0.3 else "block")
+            "clean" if avg >= _CLEAN_THRESHOLD else ("revise" if avg >= _REVISE_THRESHOLD else "block")
         )
         elapsed = int((time.perf_counter() - t_start) * 1000)
         return AgentResult(

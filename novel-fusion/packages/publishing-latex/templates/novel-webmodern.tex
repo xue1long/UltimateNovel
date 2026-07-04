@@ -1,0 +1,56 @@
+% novel-webmodern.tex — W3 modern web-style template for the L8
+% publishing-latex pipeline.  Single-column, larger leading, Helvetica-style
+% sans-serif fonts via fontspec.  Inspired by modern web typography
+% (medium.com / substack).  Pandoc substitutes $title$, $author$, $body$,
+% $date$ at compile time.
+%
+% Use case: web serials / online fiction platforms where the PDF should
+% feel closer to a long-form article than a printed book.
+
+\documentclass[11pt,a4paper]{article}
+
+% --- Geometry: comfortable web-like margins ---
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% --- Fonts: Helvetica-style sans-serif + CJK fallback ---
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Heros}
+\setCJKmainfont{Noto Sans CJK SC}
+
+% --- No headers/footers, no \twocolumn, generous leading ---
+\linespread{1.4}
+\pagestyle{plain}
+
+% --- Hyperlinks (PDF metadata, in-document links) ---
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  pdftitle={$title$},
+  pdfauthor={$author$}
+}
+
+% --- Title block as a centered masthead ---
+\title{\Huge\bfseries\sffamily $title$}
+\author{\large\sffamily $author$}
+\date{\sffamily $date$}
+
+\begin{document}
+
+% --- Single-column masthead (web-style) ---
+\begin{center}
+  {\Huge\bfseries\sffamily $title$ \par}
+  \vspace{0.6cm}
+  {\large\sffamily $author$ \par}
+  \vspace{0.3cm}
+  {\sffamily $date$ \par}
+\end{center}
+
+\vspace{1cm}
+
+% --- Body ---
+$body$
+
+\end{document}

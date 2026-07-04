@@ -1,0 +1,6 @@
+{
+  "event": "pre-compact",
+  "soft_cap_default": 5.0,
+  "trigger_when_cost_ge_soft_cap": true,
+  "snapshot_subdir_pattern": "chapters/.versions/<chapter_id>/<version_label>/"
+}

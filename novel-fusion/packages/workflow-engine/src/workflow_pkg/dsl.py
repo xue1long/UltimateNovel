@@ -38,7 +38,7 @@ from typing import Any, Iterator, List, Optional
 
 from .state_machine import WorkflowState
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 @dataclass(frozen=True)

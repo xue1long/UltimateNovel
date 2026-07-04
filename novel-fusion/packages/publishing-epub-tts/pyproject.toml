@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-publishing-epub-tts"
+version = "1.0.0"
+description = "L8 Publishing — EPUB builder (ebooklib) + Edge TTS + ElevenLabs TTS (Phase 5 W6-W7 of S3)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "epub", "tts", "edge-tts", "elevenlabs", "phase-5"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+# W6-W7: ebooklib + edge-tts + markdown are HARD deps.
+# lxml is a transitive of ebooklib; websockets + aiohttp are transitive of edge-tts.
+# The test suite skips any test whose heavy dep is unavailable via ``pytest.importorskip``.
+dependencies = [
+    "pydantic>=2.6",
+    "httpx>=0.27",
+    "ebooklib>=0.18",
+    "lxml>=4.9",
+    "edge-tts>=6.1",
+    "markdown>=3.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[project.scripts]
+# Console entry: ``novel-fusion-tts --text "..." --voice zh-CN-XiaoxiaoNeural``
+# renders an MP3 via Edge TTS.
+novel-fusion-tts = "publishing_epub_tts.tts_edge:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["publishing_epub_tts*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra -q"

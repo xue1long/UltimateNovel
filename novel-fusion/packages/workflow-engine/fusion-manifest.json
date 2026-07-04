@@ -1,7 +1,17 @@
 {
   "schema_version": "1.0.0",
+  "package": {
+    "name": "workflow-engine",
+    "version": "1.0.0",
+    "description": "11-state novel-writing workflow engine with commit / redo semantics"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
   "module_id": "workflow-engine",
-  "version": "0.1.0-frame",
+  "version": "1.0.0",
   "layer": "L3",
   "purpose": "11-state novel-writing workflow engine with commit / redo semantics",
   "lineage": [
@@ -52,12 +62,16 @@
   },
   "configuration": [
     { "rules_path": "l3_canary.metrics", "type": "array", "default": ["error_rate", "p95_latency"], "purpose": "L3 canary 默认上报指标" },
-    { "rules_path": "circuit_breaker.max_consecutive_failures", "type": "integer", "default": 3, "purpose": "redo 循环超此值则降级到 human_review_packet" },
+    { "rules_path": "circuit_breaker.consecutive_failures", "type": "integer", "default": 3, "purpose": "redo 循环超此值则降级到 human_review_packet" },
     { "rules_path": "cost.service_tier.priority_multiplier", "type": "number", "default": 1.5, "purpose": "archive_wakeup / judge_l4_hold 任务的成本倍率" },
     { "rules_path": "evolution_factory.novel_fusion.ai_tic_caps", "type": "array", "default": ["delve", "suffice", "vibrant", "intricate", "bold", "unprecedented"], "purpose": "drafted -> revised 阶段 prompt 受控词表" },
     { "rules_path": "evolution_factory.fusion_license_policy.strict_license_prefixes", "type": "array", "default": ["AGPL-", "GPL-3.0", "BSL-"], "purpose": "状态机 payload 来源受控" }
   ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
   "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
     "dimensions": [
       { "id": "transition-validity", "name": "状态机迁移合法性", "weight": 0.5, "threshold": 1.00, "evaluator": "rule-linter" },
       { "id": "redo-bounded",        "name": "Redo 循环有界",     "weight": 0.5, "threshold": 0.95, "evaluator": "rule-linter" }
@@ -74,6 +88,10 @@
     ],
     "regression_suite": "tests/test_stub.py"
   },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-workflow-engine-init",
+    "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
+  },
   "risk": {
     "scenarios": [
       {
@@ -83,11 +101,7 @@
         "impact": "high",
         "mitigation": "import-time NotImplementedError 阻止所有调用;L3 orchestrator 必须先通过 acceptance_verify"
       }
-    ],
-    "rollback": {
-      "vector": "executor:snapshot:rollback_to:<task_id>",
-      "snapshot_ref": ".workspaces/skill-evolution/skill_repo/fused/novel-fusion/phase-0-design/merged.md"
-    }
+    ]
   },
   "audit": {
     "fused_at": "2026-07-03T13:00:00Z",

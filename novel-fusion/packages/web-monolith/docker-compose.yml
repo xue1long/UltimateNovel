@@ -1,0 +1,165 @@
+# Novel-Fusion Web Monolith — Phase 4 W5 docker-compose
+#
+# Single-host stack: monolith + Qdrant (L2 vector store, ADR-0021 §3)
+# + Redis (placeholder for the multi-worker EventBus, ADR-0022 §6.1 R1)
+# + Prometheus + Grafana (V1.9 / ADR-0026 §3 observability stack).
+#
+# Build context is the monorepo root so the Dockerfile's COPY directives
+# (`packages/...`) resolve.  The build/run commands:
+#
+#     docker compose -f packages/web-monolith/docker-compose.yml \
+#                    -p novel-fusion up --build
+#
+# Tear down (keep volumes):
+#     docker compose -p novel-fusion down
+#
+# Tear down + wipe data (destructive):
+#     docker compose -p novel-fusion down -v
+#
+# Health check:
+#     curl -fsS http://localhost:8765/healthz
+#
+# Observability:
+#     Prometheus  -> http://localhost:9090  (15s scrape interval)
+#     Grafana     -> http://localhost:3000  (admin / ${GRAFANA_ADMIN_PASSWORD:-admin})
+#
+# NOTE on volumes:
+#   * `novel-fusion-data`  — persisted chapter state (state.json etc.).
+#                            Mounted at the same path the in-container
+#                            NOVEL_FUSION_PROJECTS_ROOT points to.
+#   * `qdrant-data`        — vector store snapshots (L2 canon lookups).
+#   * `redis-data`         — placeholder for the future pub/sub bus;
+#                            not consumed by the current monolith.
+#   * `prometheus-data`    — 15-day TSDB retention for the WS + publishing metrics.
+#   * `grafana-data`       — Grafana dashboards + datasources (provisioned on boot).
+
+name: novel-fusion
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: packages/web-monolith/Dockerfile
+    image: novel-fusion-web:0.5.0
+    container_name: novel-fusion-web
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      NOVEL_FUSION_PROJECTS_ROOT: /home/nf/.novel-fusion/projects
+      # W4 persistent adapter writes JSON state; future W6 may also
+      # push vector / canon payloads via these endpoints.
+      L2_VECTOR_HOST: qdrant
+      L2_VECTOR_PORT: "6333"
+      REDIS_URL: redis://redis:6379/0
+      # V1.9 / ADR-0026 — opt-in metrics so the /metrics endpoint is live
+      # and Prometheus has something to scrape.  METRICS_TOKEN enforces
+      # the X-Metrics-Token header on the scrape target.
+      METRICS_ENABLED: "1"
+      METRICS_TOKEN: "${METRICS_TOKEN:-metrics-dev-token}"
+    volumes:
+      - novel-fusion-data:/home/nf/.novel-fusion
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8765/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.0
+    container_name: novel-fusion-qdrant
+    restart: unless-stopped
+    expose:
+      - "6333"   # REST API (in-network only)
+      - "6334"   # gRPC API  (in-network only)
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:6333/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: novel-fusion-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    expose:
+      - "6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  # V1.9 / ADR-0026 §3.2 — Prometheus scrapes the monolith /metrics
+  # endpoint every 15s and stores 15 days of TSDB.  Dashboard lives at
+  # http://localhost:9090 (debug only — production exposes in-cluster).
+  prometheus:
+    image: prom/prometheus:v2.54.0
+    container_name: novel-fusion-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./dashboards/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # V1.9 / ADR-0026 §3.3 — Grafana auto-provisions the Prometheus
+  # datasource AND the novel-fusion overview dashboard on first boot.
+  # Admin password is env-driven (default 'admin' for dev; production
+  # MUST set GRAFANA_ADMIN_PASSWORD).
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: novel-fusion-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana-provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  novel-fusion-data:
+  qdrant-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

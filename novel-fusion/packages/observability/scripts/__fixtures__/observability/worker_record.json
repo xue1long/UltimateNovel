@@ -1,0 +1,11 @@
+{
+  "ts": "2026-07-03T19:00:00Z",
+  "chapter_id": "ch_fixture",
+  "model_used": "claude-opus-4-6",
+  "model_class": "premium",
+  "tokens_in": 1234,
+  "tokens_out": 567,
+  "cost_usd": 0.012,
+  "cache_hit": false,
+  "latency_ms": 4321
+}

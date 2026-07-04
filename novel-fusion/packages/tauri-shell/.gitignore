@@ -1,0 +1,14 @@
+# Rust build artefacts
+target/
+
+# Cargo lock — this is a binary crate, lockfile is local-only
+Cargo.lock
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editor noise
+.idea/
+.vscode/
+*.swp

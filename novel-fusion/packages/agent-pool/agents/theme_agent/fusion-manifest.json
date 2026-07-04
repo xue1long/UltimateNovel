@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "module_id": "agent-pool.theme_agent",
+  "name": "Theme Agent",
+  "version": "1.0.0",
+  "reuse": "idea-only",
+  "lineage": [
+    {
+      "source": "oh-story-claudecode",
+      "license": {
+        "spdx_id": "MIT",
+        "compatible": true
+      },
+      "reuse": "idea-only",
+      "notes": "Theme hot-topic analysis methodology; mock toplist, real toplist Phase 4+"
+    }
+  ],
+  "public_api": {
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "genre": {
+          "type": "string"
+        },
+        "mock_toplist": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "genre"
+      ]
+    },
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tropes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "themes",
+        "hooks",
+        "tropes"
+      ]
+    },
+    "error_schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    }
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.ai_tic_caps",
+      "injection": "read"
+    }
+  ],
+  "status": "implemented",
+  "deferred_reason": "Phase 4 W4 landed: module implemented at packages/agent-pool/src/agent_pool/theme_agent.py",
+  "package": {
+    "name": "agent-pool.theme_agent",
+    "version": "1.0.0",
+    "description": "L4 Theme Agent — webnovel hot-topic analysis (Phase 4 W4)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "LICENSE",
+    "reuse": "idea-only"
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "quality_gates": {
+    "dimensions": [
+      {
+        "id": "theme_agent.slop-detector",
+        "name": "L5 novelforge slop detector",
+        "weight": 0.34,
+        "threshold": 0.85,
+        "evaluator": "llm-judge",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      },
+      {
+        "id": "theme_agent.canon-guard",
+        "name": "L5 novelforge canon guard",
+        "weight": 0.33,
+        "threshold": 0.85,
+        "evaluator": "llm-judge",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      },
+      {
+        "id": "theme_agent.prose-rhythm",
+        "name": "L5 novelforge prose rhythm",
+        "weight": 0.33,
+        "threshold": 0.85,
+        "evaluator": "rule-linter",
+        "layer": "L5",
+        "tags": [
+          "novelforge"
+        ]
+      }
+    ],
+    "min_pass_rate": 0.85
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260704-agent-pool-theme-agent-implemented",
+    "snapshot_ref": "packages/agent-pool/agents/theme_agent/snapshots/evolve-20260704-agent-pool-theme-agent-implemented/merged.md"
+  },
+  "tests": {
+    "fixtures": [],
+    "regression_suite": "packages/agent-pool/tests/test_inkos_agents.py"
+  },
+  "audit": {
+    "fused_at": "2026-07-04T00:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-04T00:00:00Z",
+    "source_aggregate_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter",
+      "config": {
+        "stub": true
+      }
+    }
+  }
+}

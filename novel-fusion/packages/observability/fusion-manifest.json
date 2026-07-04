@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "observability",
+    "version": "1.0.0",
+    "description": "4-artifact observability layer: progress.log / worker.log / chapters/.versions/ / status.json (NovelClaw contract, Phase 3 W11)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "observability",
+  "version": "1.0.0",
+  "layer": "L-CROSS",
+  "purpose": "4-artifact observability layer: progress.log / worker.log / chapters/.versions/ / status.json (NovelClaw contract, Phase 3 W11)",
+  "lineage": [
+    {
+      "project_id": "self",
+      "file_path": "src/observability/{progress,worker,chapters_versions,status}.py",
+      "commit_sha": "<phase-3-w11>",
+      "license": { "spdx_id": "MIT", "evidence_path": "../../../LICENSE", "compatible": true },
+      "reuse": "none",
+      "notes": "Phase 3 W11 implementation. Stdlib only. Authors chose to hand-roll the validation (lightweight dict-shape checks) instead of pulling in pydantic, to keep the cross-cutting observer lightweight."
+    }
+  ],
+  "public_api": {
+    "protocol": "inproc",
+    "input_schema": {
+      "type": "object",
+      "description": "Each submodule exposes its own write() signature; this is the namespace-level schema.",
+      "required": ["artifact"],
+      "properties": {
+        "artifact": {
+          "type": "string",
+          "enum": ["progress", "worker", "chapters_versions", "status"]
+        }
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "required": ["ok", "path"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "path": { "type": "string" }
+      }
+    }
+  },
+  "dependencies": {
+    "modules": [],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "configuration": [
+    {
+      "rules_path": "cost.budget.per_task_usd_soft_cap",
+      "type": "number",
+      "default": 5.0,
+      "purpose": "Used by hook pre-compact (soft cap trigger); observability only records."
+    },
+    {
+      "rules_path": "harness.compatible_models",
+      "type": "array",
+      "default": ["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed", "claude-opus-4-6", "gpt-4.1-mini"],
+      "purpose": "Models allowed to invoke this layer"
+    }
+  ],
+  "L2": {
+    "foreshadow-progress": { "linter": "rule-linter" }
+  },
+  "quality_gates": {
+    "L5_dims": ["required-beats", "narrative-progress", "foreshadow-progress"],
+    "dimensions": [
+      { "id": "shape-validate",  "name": "Record shape validates",         "weight": 0.4, "threshold": 1.0, "evaluator": "rule-linter" },
+      { "id": "atomic-write",    "name": "Atomic write (no partial files)","weight": 0.3, "threshold": 1.0, "evaluator": "rule-linter" },
+      { "id": "round-trip",      "name": "JSONL/JSON parses back equal",   "weight": 0.3, "threshold": 1.0, "evaluator": "rule-linter" }
+    ],
+    "min_pass_rate": 1.0
+  },
+  "tests": {
+    "fixtures": [
+      {
+        "fixture_path": "scripts/__fixtures__/observability/progress_record.json",
+        "golden_path": "scripts/__fixtures__/observability/golden/progress.log",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/observability/worker_record.json",
+        "golden_path": "scripts/__fixtures__/observability/golden/worker.log",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/observability/chapters_version_record.json",
+        "golden_path": "scripts/__fixtures__/observability/golden/chapters_version.json",
+        "expected_outcome": "pass"
+      },
+      {
+        "fixture_path": "scripts/__fixtures__/observability/status_record.json",
+        "golden_path": "scripts/__fixtures__/observability/golden/status.json",
+        "expected_outcome": "pass"
+      }
+    ],
+    "regression_suite": "tests/test_observability.py"
+  },
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260703-observability-init",
+    "snapshot_ref": "packages/observability/snapshots/evolve-20260703-observability-init/merged.md"
+  },
+  "risk": {
+    "scenarios": [
+      {
+        "id": "R-OBS-001",
+        "description": "Partial write corrupts progress.log (mid-line crash)",
+        "probability": "low",
+        "impact": "high",
+        "mitigation": "Atomic write: build full JSONL in memory, write to temp file, os.replace; per-record append uses line-buffered atomic ops"
+      },
+      {
+        "id": "R-OBS-002",
+        "description": "Disk fills up during chapter snapshot",
+        "probability": "low",
+        "impact": "medium",
+        "mitigation": "Submodule catches OSError, returns (ok=False, error=...), caller decides whether to retry"
+      }
+    ]
+  },
+  "audit": {
+    "fused_at": "2026-07-03T19:00:00Z",
+    "fused_by": "skill-evolution-fusion",
+    "last_verified_at": "2026-07-03T19:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000003"
+  }
+}

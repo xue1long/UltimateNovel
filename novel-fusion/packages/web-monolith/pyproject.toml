@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-fusion-web-monolith"
+version = "1.0.0"
+description = "L7 web monolith — FastAPI skeleton with REST routes and L1/L2/L3/L5 adapters (novel-fusion Phase 4 W1)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "skill-evolution-fusion", email = "fusion@skill-evolution.local" },
+]
+keywords = ["novel-fusion", "fastapi", "web-monolith", "rest", "phase-4"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "fastapi>=0.110,<1.0",
+    "pydantic>=2.6,<3.0",
+    "httpx>=0.27,<1.0",
+    "mistune>=3.0,<4.0",
+    # V1.7 WS workstream — ADR-0022 §6.1 R1 mitigation.  Required because
+    # multi-worker uvicorn fan-out is a stated V1.7 requirement; the
+    # in-memory bus remains the default when REDIS_URL is unset.
+    "redis>=4.5,<6.0",
+    # V1.9 / ADR-0026 — Prometheus client is required by the /metrics
+    # endpoint.  Optional at runtime — the WS EventBus works without it
+    # (the metrics module degrades to no-ops when METRICS_ENABLED is
+    # off) — but tests assume it's present, so we ship it as a hard dep.
+    "prometheus_client>=0.19,<1.0",
+    # V1.9 #28 s3_signed_update_channel — Ed25519 sign/verify for the
+    # S3 + CloudFront signed-manifest update channel (rotation support).
+    "cryptography>=42.0,<50.0",
+    # The monolith is a thin facade over the existing novel-fusion packages;
+    # they are imported lazily at runtime so we do NOT pin versions here.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    # fakeredis lets the redis-bus integration tests run without a real broker.
+    "fakeredis>=2.20,<3.0",
+    # V2.2 task 2 — pytest-benchmark gates the 10k-chapter benchmark suite
+    # (test_benchmarks.py).  Optional dep; tests import via
+    # pytest.importorskip so a missing package collects 0 benchmarks
+    # instead of failing the run.
+    "pytest-benchmark>=4.0",
+    # V2.2 task 2 — C-implemented LRU used by MemoryCache.  The cache
+    # module falls back to a pure-Python OrderedDict LRU when the
+    # package is missing so production never hard-requires it.
+    "lru-dict>=2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/skill-evolution-studio/novel-fusion"
+Issues = "https://github.com/skill-evolution-studio/novel-fusion/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["web_monolith*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests", "frontend/e2e_tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
