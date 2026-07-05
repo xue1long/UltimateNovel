@@ -234,4 +234,52 @@ change_plan.factory_metadata = {
 
 ---
 
+## §10 Phase 3 Sidecar Acceptance Gate (`phase3_sidecar_e2e`)
+
+> **本段为 V1.1.2 侧挂(sidecar)集成新增**。sidecar 把 parent orchestrator 的
+> task 格式(`tasks/evolve-*.json` 6 模块)映射到本 subagent 的 11 状态机;
+> acceptance gate 验证 end-to-end 链路通畅。
+
+### 10.1 Gate 触发条件
+
+满足**全部**以下 6 条,gate 视为 PASS:
+
+| # | 条件 | 校验方式 | 失败处置 |
+|---|------|----------|----------|
+| 1 | sidecar 包 `novel-fusion/packages/sidecar/` 存在 | `os.path.exists` | 阻塞 — 拒绝 §10.2 调用 |
+| 2 | `pytest novel-fusion/packages/sidecar/tests/ -v` 26/26 PASS | `pytest` exit code == 0 | 阻塞 — 列缺失用例 |
+| 3 | 9 个 contract test 全过(1 子 agent × 1 test) | 同上 test_contracts.py | 阻塞 — 单条失败即整体 FAIL |
+| 4 | orchestrator 路由器含 `novel_fusion` → `skill-evolution-novel-fusion` 行 | grep `.claude/agents/skill-evolution-orchestrator.md` | 阻塞 — 路由缺失 |
+| 5 | `scripts/check_all.py --root .` 仍 20/20 PASS | 现有 runner | 阻塞 — 列出回归项 |
+| 6 | 本 subagent 不直接写 `core_body`（pre_write_hook 红牌拦截）| pre_write_hook.py 写入拦截 | 阻塞 — 拒绝任何写入动作 |
+
+### 10.2 Gate 执行入口
+
+```bash
+cd <repo>
+# 1. 跑 sidecar 自有测试
+PYTHONIOENCODING=utf-8 python -m pytest novel-fusion/packages/sidecar/tests/ -v
+
+# 2. 校验 orchestrator 路由器
+grep -E "novel_fusion.*skill-evolution-novel-fusion" \
+  .claude/agents/skill-evolution-orchestrator.md
+
+# 3. 回归测试(确认 sidecar 接入未打破现有 15+ checkers)
+PYTHONIOENCODING=utf-8 python scripts/check_all.py --root .
+```
+
+### 10.3 与 judge §8 acceptance_verify 的关系
+
+- **`phase3_sidecar_e2e`** = **Sidecar 链路级** 验收(orchestrator ↔ sidecar ↔ 11-state engine ↔ 9 个 parent subagent)。
+- **`§8 acceptance_verify`** = **Novel-fusion 内容级** 验收(judge 七审 + R 硬规则)。
+- 两条 gate 串联:**sidecar_e2e 通过** 后, novel-fusion 内容才进入 §8 acceptance_verify。
+
+### 10.4 异常处理
+
+- sidecar 测试失败 → 立即回滚 orchestrator 路由表中 `novel_fusion` 行(改回注释行)
+- check_all 回归 → 隔离 sidecar 对路由的污染, 优先恢复 baseline 状态
+- 9 contract test 单条失败 → 列具体 subagent 名(如 `skill-evolution-trainer`), 由该 subagent 维护者确认是否需要更新 schema
+
+---
+
 > 本 prompt 对齐 V1.1.x 系列 subagent 的章节结构(per `check_agents_consistency.py`),并按 ADR-0001/0002/0003 扩写 novel-fusion 特定章节。如需修改本文件,需走 5 Agent 同步审查 + 48h 冷静期(同 `skill-evolution-fusion.md` 的修改协议)。

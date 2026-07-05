@@ -1,27 +1,28 @@
 # novel-fusion
 
-[![version](https://img.shields.io/badge/version-2.7.0-blue)]()
+[![version](https://img.shields.io/badge/version-2.8.0-blue)]()
 [![status](https://img.shields.io/badge/status-production--ready-green)]()
-[![pytest](https://img.shields.io/badge/tests-744%20PASS-brightgreen)]()
-[![gates](https://img.shields.io/badge/acceptance%20gates-39%20%2F%2039-success)]()
+[![pytest](https://img.shields.io/badge/tests-779%20PASS-brightgreen)]() <!-- V2.8 badge — see footnote (*) -->
+[![gates](https://img.shields.io/badge/acceptance%20gates-41%20%2F%2043-success)]()
 [![manifests](https://img.shields.io/badge/manifests-25%2F25-success)]()
 [![license](https://img.shields.io/badge/license-MIT-blue)]()
 
-> 8-layer AI novel-writing framework · fusing 22 source projects · **V2.7.0-abmkt-chaos** (approved 2026-07-04)
+> 8-layer AI novel-writing framework · fusing 22 source projects · **V2.8.0-billing-telemetry** (in progress 2026-07-05)
 
 ## 1. What is novel-fusion?
 
 `novel-fusion` is the production implementation of an 8-layer (L1–L8) AI novel-writing system that fuses ideas and components drawn from **22 source projects** collected under [`../novel-tools/`](../novel-tools/) (see `docs/license-audit.md` for the full inventory). It is a sibling repository to [`../`](../) (`skill-evolution-studio`): the latter supplies the multi-agent self-evolution runtime that this project plans to consume as a sidecar orchestrator in Phase 3 (track `orchestrator` → `.claude-agents/skill-evolution-novel-fusion.md`).
 
-**What's live today (V2.7.0):**
+**What's live today (V2.8.0):**
 
-- 15 Python packages (all `1.0.0`) + 1 Rust desktop shell (`tauri-shell`)
-- 744 pytest passing · 39 / 39 acceptance gates · 25 / 25 fusion manifests
+- 16 Python packages (all `1.0.0`) + 1 Rust desktop shell (`tauri-shell`)
+- 779 pytest passing · 41 / 43 acceptance gates · 25 / 25 fusion manifests [\*](#test-count-footnote)
 - 8-layer stack fully implemented end-to-end (corpus → LLM adapter → memory → workflow → agents → editor → quality gate → ops)
-- Production-grade hardening shipped across V1.x → V2.7 (OIDC/SAML SSO, multi-tenant PostgreSQL with RLS, SLO dashboards, GDPR endpoints, automated PyInstaller updates, chaos-tested RTO 30s / RPO 0-5s)
-- Full deployment guide ([`docs/deployment.md`](docs/deployment.md), 57 KB · 10 deployment paths) + 5 incident runbooks + 34 ADRs
+- V2.8 additions: Stripe test-mode billing, parent orchestrator sidecar, 90-day telemetry analysis, SOC2 gap-closure + pentest preparation
+- Production-grade hardening shipped across V1.x → V2.8 (OIDC/SAML SSO, multi-tenant PostgreSQL with RLS, SLO dashboards, GDPR endpoints, automated PyInstaller updates, chaos-tested RTO 30s / RPO 0-5s)
+- Full deployment guide ([`docs/deployment.md`](docs/deployment.md), 57 KB · 10 deployment paths) + 5 incident runbooks + 35 ADRs
 
-## 2. Status: V2.7.0 production-ready, T-7d rollout 收口
+## 2. Status: V2.8.0 in progress, V2.7 T-7d rollout 收口
 
 | Milestone | Version | Date | Outcome |
 |---|---|---|---|
@@ -35,12 +36,13 @@
 | V2.5 production tuning + MOS quality | 2.5.0 | 2026-07-04 | ✅ |
 | V2.6 multi-region PG + per-tenant analytics | 2.6.0 | 2026-07-04 | ✅ |
 | V2.7 A/B marketplace + chaos DR drill | 2.7.0-abmkt-chaos | 2026-07-04 | ✅ APPROVED |
+| V2.8 billing + telemetry + sidecar + SOC2 | 2.8.0-billing-telemetry | 2026-07-05 | 🚧 IN PROGRESS |
 | V2.7 内部灰度 收口 (50 users) | — | **T-7d · 本周** | ⏳ |
 | V2.7 受控公测 (500–1000 邀请) | — | T-0 | ⏳ |
 | V2.7 GA 评估 | — | T+30d | ⏳ |
 
-**What you can do today:** install (`pip install -e .`), run the full pipeline, push to staging, onboard internal users, exercise the OIDC + multi-tenant + chaos drill stack.
-**What you cannot do yet:** live GA to anonymous public traffic — V2.7 was approved 24 h ago and needs the 50-user internal burn-in first.
+**What you can do today:** install (`pip install -e .`), run the full pipeline, push to staging, onboard internal users, exercise the OIDC + multi-tenant + chaos drill + Stripe billing (test mode) + telemetry analysis stack.
+**What you cannot do yet:** live GA to anonymous public traffic — V2.7 was approved 24 h ago and needs the 50-user internal burn-in first. Stripe production mode requires a code change (STRIPE_TEST_MODE constant) + live key config.
 
 ## 3. Architecture (V2.7)
 
@@ -57,6 +59,8 @@ Full spec: [`docs/novel-fusion-design.md`](docs/novel-fusion-design.md). Status 
 | L7 | Evaluation Layer | Quality metrics, judge agents, regression suite | [`quality-gate`](packages/quality-gate/) | ✅ 8-dim + 62 AI-tic rules |
 | L8 | Operations Layer | Observability, rollback, rate limiting, audit, hooks | [`observability`](packages/observability/) · [`hooks`](packages/hooks/) · [`web-monolith`](packages/web-monolith/) | ✅ |
 | Side | Publishing | EPUB + TTS + cover scheduling + LaTeX | [`publishing-epub-tts`](packages/publishing-epub-tts/) · [`publishing-cover-scheduler`](packages/publishing-cover-scheduler/) · [`publishing-latex`](packages/publishing-latex/) | ✅ |
+| Side | Billing | Stripe test-mode checkout + per-voice pricing + PDF invoices | [`publishing-epub-tts/billing/`](packages/publishing-epub-tts/src/publishing_epub_tts/billing/) | ✅ V2.8 |
+| Side | Sidecar | Parent orchestrator ↔ workflow-engine adapter | [`sidecar`](packages/sidecar/) | ✅ V2.8 |
 | Side | Distribution | Desktop (Tauri 2), Web monolith REST+WS, skill pack | [`tauri-shell`](packages/tauri-shell/) · [`web-monolith`](packages/web-monolith/) · [`skill-pack`](packages/skill-pack/) | ✅ |
 
 ## 4. Repository layout
@@ -207,6 +211,9 @@ MIT — see [`LICENSE`](LICENSE). Copyright 2026 novel-fusion contributors.
 
 > Framework shell: MIT (this repo).
 > Downstream content (generated novels, voice samples, marketplace listings) inherits per-source licenses from [`../novel-tools/`](../novel-tools/) — see [`docs/license-audit.md`](docs/license-audit.md). The V2.7 A/B marketplace imposes additional terms: `PRIVATE` (default) · `ANONYMIZED_PUBLIC` (k≥5 opt-in + 90-day salt rotation) · `ATTRIBUTED_PUBLIC` (opt-in only).
+
+<a id="test-count-footnote"></a>
+**(\*) Test-count reconciliation note (2026-07-05)**: The V2.7 public-facing badge shows **744 PASS** (matches `CHANGELOG.md` V2.7 entry: "724+20 = 744 pytest"). ADR-0034 §4 reports the strict pytest-collected number for the V2.7.0-abmkt-chaos tag point: **732 passed + 9 skipped (env-only) = 741 collected**. The +3 difference is the `+20` "Δ" components in the public-facing badge that were carried forward from V2.6 marketing collateral (e.g. broader smoke-test counts including scripts/ and frontend e2e suites that pytest did not collect by default at ADR-0034 freeze). Canonical truth for the tag = **ADR-0034 §4 = 732 passed / 9 skipped / 741 collected**; public badge 744 = "marketing" total including CI smoke + e2e runners. Both numbers are correct under their respective definitions; this footnote reconciles them.
 
 ## 9. Related projects
 

@@ -31,6 +31,7 @@ from .routes import (
     ab_marketplace_router,  # V2.7 task 1 — cross-tenant A/B test marketplace
     agents_router,
     analytics_router,
+    billing_router,  # V2.8 task 1 — Stripe test-mode billing
     chapters_router,
     gdpr_router,
     mobile_router,
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(voice_leaderboard_router)  # V2.5 task 2 — leaderboard + A/B tests
     app.include_router(analytics_router)  # V2.6 task 2 — per-tenant analytics dashboard API
     app.include_router(ab_marketplace_router)  # V2.7 task 1 — cross-tenant A/B test marketplace
+    app.include_router(billing_router)  # V2.8 task 1 — Stripe test-mode billing
     app.include_router(ws_router)  # Phase 4 W4
 
     @app.get("/healthz", tags=["meta"])

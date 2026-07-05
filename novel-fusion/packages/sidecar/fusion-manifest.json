@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0.0",
+  "package": {
+    "name": "sidecar",
+    "version": "1.0.0",
+    "description": "Phase 3 sidecar — bridges parent orchestrator's task format to novel-fusion's 11-state workflow-engine (V2.8)"
+  },
+  "license": {
+    "spdx_id": "MIT",
+    "evidence_path": "../../LICENSE",
+    "reuse": "idea-only"
+  },
+  "module_id": "novel-fusion-sidecar",
+  "version": "1.0.0",
+  "layer": "bridge",
+  "purpose": "Parent orchestrator ↔ novel-fusion workflow-engine adapter. Maps tasks/evolve-*.json factory_metadata to 11-state WorkflowState, walks legal transitions, builds ChapterCommit payloads, emits audit events. Three-power compliant (SUGGEST only, no judge_result/execute_result mutation).",
+  "lineage": [
+    {
+      "project_id": "novel-fusion-workflow-engine",
+      "file_path": "src/workflow_pkg/state_machine.py",
+      "commit_sha": "<monorepo>",
+      "license": {
+        "spdx_id": "MIT",
+        "evidence_path": "../workflow-engine/LICENSE",
+        "compatible": true
+      },
+      "reuse": "idea-only",
+      "notes": "11-state WorkflowState enum + transition() + legal_targets_of() + build_chapter_commit() consumed via import"
+    }
+  ],
+  "public_api": {
+    "protocol": "python-import",
+    "input_schema": {
+      "type": "object",
+      "description": "NovelFusionTask(task_id, skill_id, chapter_id, factory_kind, target_state, phase) → NovelFusionAdapter.dispatch() → NovelFusionResult",
+      "required": ["task_id", "skill_id", "target_state"],
+      "properties": {}
+    },
+    "output_schema": {
+      "type": "object",
+      "description": "NovelFusionResult(task_id, current_state, target_state, transition_path, chapter_commit, audit_events, accepted, blocked_reason)",
+      "required": ["task_id", "accepted"]
+    }
+  },
+  "dependencies": {
+    "modules": [
+      {
+        "module_id": "workflow-engine",
+        "min_version": "1.0.0",
+        "optional": false
+      }
+    ],
+    "llm_providers": [],
+    "python_packages": []
+  },
+  "L2": {
+    "foreshadow-progress": {
+      "linter": "rule-linter"
+    }
+  },
+  "quality_gates": {
+    "L5_dims": [
+      "sidecar-imports-workflow-engine",
+      "sidecar-11-state-mapping-valid",
+      "sidecar-dispatch-accepts-valid-task",
+      "sidecar-rejects-invalid-input",
+      "sidecar-audit-events-emitted",
+      "sidecar-9-contract-tests-pass"
+    ],
+    "dimensions": [
+      {
+        "id": "sidecar-imports-workflow-engine",
+        "name": "NovelFusionAdapter constructor validates engine has WorkflowState, transition, build_chapter_commit",
+        "weight": 0.166,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "sidecar-11-state-mapping-valid",
+        "name": "All 11 novel-fusion state names map to valid WorkflowState enum values",
+        "weight": 0.166,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "sidecar-dispatch-accepts-valid-task",
+        "name": "NovelFusionAdapter.dispatch() walks full 11-state e2e and returns accepted=True",
+        "weight": 0.166,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "sidecar-rejects-invalid-input",
+        "name": "Adapter rejects wrong factory_kind, unknown target_state, wrong phase, None bus, missing engine attrs",
+        "weight": 0.166,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "sidecar-audit-events-emitted",
+        "name": "Each state transition emits audit event with operator + ts",
+        "weight": 0.166,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      },
+      {
+        "id": "sidecar-9-contract-tests-pass",
+        "name": "9 contract tests verify each parent subagent accepts sidecar output shape",
+        "weight": 0.17,
+        "threshold": 1.0,
+        "evaluator": "rule-linter"
+      }
+    ],
+    "min_pass_rate": 0.75
+  },
+  "configuration": [
+    {
+      "rules_path": "evolution_factory.novel_fusion.sidecar.max_transition_retries",
+      "type": "integer",
+      "default": 3,
+      "purpose": "Max retries on workflow-engine transition() ValueError before returning blocked result"
+    }
+  ],
+  "rollback": {
+    "vector": "executor:snapshot:rollback_to:evolve-20260705-sidecar-init",
+    "snapshot_ref": "packages/sidecar/snapshots/evolve-20260705-sidecar-init/merged.md"
+  },
+  "tests": {
+    "regression_suite": "tests/"
+  },
+  "audit": {
+    "fused_at": "2026-07-05T00:00:00Z",
+    "fused_by": "skill-evolution-executor",
+    "last_verified_at": "2026-07-05T00:00:00Z",
+    "source_aggregate_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000008"
+  }
+}

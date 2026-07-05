@@ -10,11 +10,22 @@ We also add the other sibling package src/ directories we depend on
 so that the adapters (built lazily) can resolve their real backends
 in tests that exercise the full pipeline rather than the in-process
 stubs.
+
+V2.8 task 1 — the web_monolith.main factory imports the billing router
+at module load time, which transitively triggers
+``publishing_epub_tts.billing.stripe_client._validate_test_key``.  We
+seed ``STRIPE_TEST_KEY`` here so the import succeeds; per-test
+fixtures may override it.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
+
+# V2.8 task 1 — seed a fake Stripe test key BEFORE any web_monolith
+# import.  The billing module refuses to load without it.
+os.environ.setdefault("STRIPE_TEST_KEY", "sk_test_fake0123456789abcdef")
 
 # 1. web-monolith's own src/ — required for ``import web_monolith``.
 _SELF_SRC = Path(__file__).resolve().parents[1] / "src"

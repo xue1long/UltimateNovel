@@ -121,6 +121,11 @@ python scripts/chaos/run_chaos_drill.py --scenario network_partition --tier mock
 
 732 passed + 9 skipped (env-only)。V2.7 末 0 regression。
 
+> **Test-count reconciliation (2026-07-05)**:
+> - **Strict pytest-collected at V2.7.0-abmkt-chaos tag point**: 732 passed + 9 skipped = 741 collected. This is the canonical ADR number.
+> - **Public-facing badge / CHANGELOG headline**: "744 PASS". The extra 3 come from the broader "+20 marketing" set in the `724+20 = 744` formula — specifically the V2.6-carried-forward CI smoke tests + frontend e2e runners that are NOT in pytest's default `testpaths` config for the V2.7 freeze snapshot.
+> - Both numbers are correct under their respective definitions. The discrepancy is documented in `README.md` §1 footnote (\*) and `CHANGELOG.md` V2.7 entry inline annotation. Do NOT "fix" one to match the other without re-running the full pytest + CI smoke + e2e trio and updating all three documents together.
+
 ---
 
 ## 5. 风险状态

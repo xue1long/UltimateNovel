@@ -2,6 +2,7 @@
 from .ab_marketplace import router as ab_marketplace_router  # V2.7 task 1 — A/B test marketplace
 from .agents import router as agents_router
 from .analytics import router as analytics_router  # V2.6 task 2 — per-tenant analytics
+from .billing import router as billing_router  # V2.8 task 1 — Stripe test-mode billing
 from .chapters import router as chapters_router
 from .gdpr import router as gdpr_router  # V2.1 task K — GDPR endpoints
 from .mobile import router as mobile_router  # V2.3 task N — mobile companion
@@ -15,6 +16,7 @@ __all__ = [
     "ab_marketplace_router",
     "agents_router",
     "analytics_router",
+    "billing_router",
     "chapters_router",
     "gdpr_router",
     "mobile_router",

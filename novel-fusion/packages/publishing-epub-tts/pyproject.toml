@@ -31,6 +31,13 @@ dependencies = [
     "lxml>=4.9",
     "edge-tts>=6.1",
     "markdown>=3.5",
+    # V2.8 task 1 — voice marketplace monetization (test mode only).
+    # ``stripe`` is required by ``billing.stripe_client``; ``fpdf2`` is
+    # required by ``billing.invoice`` for monthly PDF invoice rendering.
+    # Neither should be wired to live keys — see billing/stripe_client.py
+    # STRIPE_TEST_MODE guard.
+    "stripe>=7.0,<10.0",
+    "fpdf2>=2.7",
 ]
 
 [project.optional-dependencies]

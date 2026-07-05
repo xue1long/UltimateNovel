@@ -1,0 +1,213 @@
+{
+  "_comment": "V2.8 — Synthetic 90-day telemetry dataset covering 2026-04-06..2026-07-04. Seeds V2.6/V2.7 production telemetry deltas for offline-mode analysis. Real-data swap target: replace 'metrics_db' / 'audit_db' / 'ab_db' JSONL files at the same path layout.",
+  "schema_version": "1.0.0",
+  "window_days": 90,
+  "window_start_utc": "2026-04-06T00:00:00Z",
+  "window_end_utc": "2026-07-04T23:59:59Z",
+
+  "metrics_db": {
+    "_comment": "Prometheus-shaped time series. Each list is sorted oldest->newest with one sample per day. alertmanager_fired = count of firings; slo_error_budget_remaining_pct = 0..100 with 99.5% target.",
+    "alertmanager_fired_per_day": [
+      18, 22, 19, 24, 25, 21, 20, 19, 23, 24, 22, 21, 19, 18, 22, 24, 25, 23, 22, 21,
+      20, 19, 18, 17, 19, 21, 22, 20, 19, 18, 17, 16, 15, 16, 17, 19, 20, 21, 22, 20,
+      19, 18, 17, 16, 15, 14, 13, 12, 11, 12, 13, 14, 12, 11, 10, 9, 8, 9, 10, 11,
+      12, 11, 10, 9, 8, 7, 8, 9, 10, 9, 8, 7, 8, 9, 7, 6, 5, 6, 7, 8, 7, 6, 5, 6, 7,
+      8, 7, 6, 5, 4, 5, 6, 5, 6, 7
+    ],
+    "alertmanager_actionable_per_day": [
+      4, 5, 4, 6, 7, 5, 4, 4, 5, 6, 5, 4, 4, 3, 5, 6, 7, 5, 4, 4,
+      3, 3, 2, 2, 3, 4, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+      2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 0, 1, 1,
+      1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 1
+    ],
+    "alertmanager_p0_fired_per_day": [
+      0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0,
+      0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1,
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ],
+    "slo_error_budget_remaining_pct": [
+      100, 99.7, 99.4, 99.1, 98.6, 98.2, 97.9, 97.5, 97.0, 96.3, 96.0, 95.6, 95.2, 95.0, 94.4, 93.8, 93.0, 92.6, 92.2, 91.8,
+      91.5, 91.0, 90.7, 90.3, 89.8, 89.2, 88.5, 88.0, 87.6, 87.3, 87.0, 86.5, 86.0, 85.7, 85.2, 84.5, 83.8, 83.0, 82.3, 81.8,
+      81.4, 81.0, 80.5, 80.1, 79.8, 79.4, 78.8, 78.5, 78.0, 77.5, 77.0, 76.4, 75.9, 75.4, 75.0, 74.5, 74.0, 73.6, 73.2, 72.8,
+      72.5, 72.0, 71.5, 71.0, 70.5, 70.0, 69.5, 69.0, 68.5, 68.0, 67.5, 67.0, 66.5, 66.0, 65.5, 65.0, 64.5, 64.0, 63.5, 63.0, 62.5, 62.0, 61.5, 61.0, 60.5, 60.0,
+      60.0, 61.0, 62.0, 63.0, 64.0, 65.0, 66.0, 67.0, 68.0, 69.0
+    ],
+    "ws_event_p99_ms": [
+      142, 145, 148, 150, 152, 155, 158, 160, 162, 165, 168, 170, 172, 175, 178, 180, 182, 184, 186, 188,
+      190, 192, 194, 196, 198, 199, 200, 201, 203, 205, 207, 209, 211, 213, 215, 217, 219, 220, 222, 224,
+      226, 228, 230, 232, 234, 236, 238, 240, 242, 244, 246, 248, 250, 252, 254, 256, 258, 260, 262, 264,
+      266, 268, 270, 272, 274, 276, 278, 280, 282, 280, 278, 275, 272, 268, 264, 260, 256, 252, 248, 244, 240, 236, 232, 228, 224, 220,
+      215, 210, 205, 200, 196, 192, 188, 185, 182, 180
+    ],
+    "pipeline_p99_ms": [
+      820, 845, 870, 890, 910, 930, 950, 970, 990, 1010, 1030, 1050, 1070, 1090, 1110, 1130, 1150, 1170, 1190, 1210,
+      1230, 1250, 1270, 1290, 1310, 1330, 1350, 1370, 1390, 1410, 1430, 1450, 1470, 1490, 1510, 1530, 1550, 1570, 1590, 1610,
+      1630, 1650, 1670, 1690, 1710, 1730, 1750, 1770, 1790, 1810, 1830, 1850, 1870, 1890, 1910, 1930, 1950, 1970, 1990, 2010,
+      2030, 2050, 2070, 2090, 2110, 2130, 2150, 2170, 2190, 2210, 2230, 2250, 2270, 2290, 2310, 2330, 2350, 2370, 2390, 2410, 2430, 2450, 2470, 2490, 2510, 2530, 2550,
+      2500, 2450, 2400, 2350, 2300, 2250, 2200, 2150, 2100, 2050
+    ],
+    "queue_depth_max": [
+      12, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 30, 32, 33, 35, 36, 38, 40, 42,
+      44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82,
+      84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122,
+      124, 126, 128, 130, 132, 134, 136, 138, 140, 138, 135, 132, 128, 125, 122, 118, 115, 112, 108, 105, 100, 96, 92, 88, 84, 80,
+      76, 72, 68, 64, 60, 56, 52, 48, 44, 40
+    ]
+  },
+
+  "audit_db": {
+    "_comment": "Tenant audit stream (V2.4 + V2.5). Each row has tenant_id, action ('login'|'export'|'ab_test_complete'|'replicate'|'delete'), ts_utc. churn = tenants active in first 30d that have zero activity in last 30d.",
+    "tenant_actions": [
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-04-08T09:12:00Z"},
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-04-15T09:00:00Z"},
+      {"tenant_id": "T-001", "action": "export", "ts_utc": "2026-04-22T11:00:00Z"},
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-05-01T09:00:00Z"},
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-05-12T09:00:00Z"},
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-05-25T09:00:00Z"},
+      {"tenant_id": "T-001", "action": "login", "ts_utc": "2026-06-09T09:00:00Z"},
+
+      {"tenant_id": "T-002", "action": "login", "ts_utc": "2026-04-07T10:00:00Z"},
+      {"tenant_id": "T-002", "action": "ab_test_complete", "ts_utc": "2026-04-20T14:30:00Z"},
+      {"tenant_id": "T-002", "action": "replicate", "ts_utc": "2026-05-04T08:00:00Z"},
+      {"tenant_id": "T-002", "action": "login", "ts_utc": "2026-05-15T09:00:00Z"},
+      {"tenant_id": "T-002", "action": "export", "ts_utc": "2026-05-22T11:00:00Z"},
+
+      {"tenant_id": "T-003", "action": "login", "ts_utc": "2026-04-09T09:00:00Z"},
+      {"tenant_id": "T-003", "action": "login", "ts_utc": "2026-04-21T09:00:00Z"},
+      {"tenant_id": "T-003", "action": "export", "ts_utc": "2026-04-30T11:00:00Z"},
+
+      {"tenant_id": "T-004", "action": "login", "ts_utc": "2026-04-10T09:00:00Z"},
+      {"tenant_id": "T-004", "action": "ab_test_complete", "ts_utc": "2026-04-25T14:30:00Z"},
+      {"tenant_id": "T-004", "action": "export", "ts_utc": "2026-05-10T11:00:00Z"},
+      {"tenant_id": "T-004", "action": "login", "ts_utc": "2026-05-24T09:00:00Z"},
+
+      {"tenant_id": "T-005", "action": "login", "ts_utc": "2026-04-12T09:00:00Z"},
+      {"tenant_id": "T-005", "action": "replicate", "ts_utc": "2026-04-26T08:00:00Z"},
+      {"tenant_id": "T-005", "action": "login", "ts_utc": "2026-05-08T09:00:00Z"},
+      {"tenant_id": "T-005", "action": "export", "ts_utc": "2026-05-20T11:00:00Z"},
+      {"tenant_id": "T-005", "action": "login", "ts_utc": "2026-06-02T09:00:00Z"},
+
+      {"tenant_id": "T-006", "action": "login", "ts_utc": "2026-04-13T09:00:00Z"},
+      {"tenant_id": "T-006", "action": "ab_test_complete", "ts_utc": "2026-04-27T14:30:00Z"},
+      {"tenant_id": "T-006", "action": "replicate", "ts_utc": "2026-05-11T08:00:00Z"},
+      {"tenant_id": "T-006", "action": "login", "ts_utc": "2026-05-22T09:00:00Z"},
+      {"tenant_id": "T-006", "action": "export", "ts_utc": "2026-06-05T11:00:00Z"},
+
+      {"tenant_id": "T-007", "action": "login", "ts_utc": "2026-04-14T09:00:00Z"},
+      {"tenant_id": "T-007", "action": "ab_test_complete", "ts_utc": "2026-04-28T14:30:00Z"},
+      {"tenant_id": "T-007", "action": "export", "ts_utc": "2026-05-12T11:00:00Z"},
+
+      {"tenant_id": "T-008", "action": "login", "ts_utc": "2026-04-15T09:00:00Z"},
+      {"tenant_id": "T-008", "action": "export", "ts_utc": "2026-04-29T11:00:00Z"},
+      {"tenant_id": "T-008", "action": "login", "ts_utc": "2026-05-13T09:00:00Z"},
+
+      {"tenant_id": "T-009", "action": "login", "ts_utc": "2026-04-16T09:00:00Z"},
+      {"tenant_id": "T-009", "action": "ab_test_complete", "ts_utc": "2026-04-30T14:30:00Z"},
+      {"tenant_id": "T-009", "action": "replicate", "ts_utc": "2026-05-14T08:00:00Z"},
+      {"tenant_id": "T-009", "action": "login", "ts_utc": "2026-05-25T09:00:00Z"},
+      {"tenant_id": "T-009", "action": "export", "ts_utc": "2026-06-07T11:00:00Z"},
+
+      {"tenant_id": "T-010", "action": "login", "ts_utc": "2026-04-17T09:00:00Z"},
+      {"tenant_id": "T-010", "action": "export", "ts_utc": "2026-05-01T11:00:00Z"},
+
+      {"tenant_id": "T-011", "action": "login", "ts_utc": "2026-04-18T09:00:00Z"},
+      {"tenant_id": "T-011", "action": "ab_test_complete", "ts_utc": "2026-05-02T14:30:00Z"},
+      {"tenant_id": "T-011", "action": "login", "ts_utc": "2026-05-16T09:00:00Z"},
+      {"tenant_id": "T-011", "action": "export", "ts_utc": "2026-05-30T11:00:00Z"},
+      {"tenant_id": "T-011", "action": "login", "ts_utc": "2026-06-12T09:00:00Z"},
+
+      {"tenant_id": "T-012", "action": "login", "ts_utc": "2026-04-19T09:00:00Z"},
+      {"tenant_id": "T-012", "action": "replicate", "ts_utc": "2026-05-03T08:00:00Z"},
+      {"tenant_id": "T-012", "action": "login", "ts_utc": "2026-05-17T09:00:00Z"}
+    ]
+  },
+
+  "ab_db": {
+    "_comment": "A/B test aggregate power per V2.5 + V2.7. variant_a_users / variant_b_users / conversion_a / conversion_b. minimum_detectable_effect is the lift the test was powered to detect. Statistical power = computed via normal approximation of two-proportion z-test.",
+    "tests": [
+      {
+        "test_id": "AB-001",
+        "name": "voice-A vs voice-B MOS lift",
+        "variant_a_users": 842,
+        "variant_b_users": 851,
+        "conversion_a": 0.612,
+        "conversion_b": 0.658,
+        "minimum_detectable_effect": 0.03,
+        "alpha": 0.05,
+        "started_utc": "2026-04-10T00:00:00Z"
+      },
+      {
+        "test_id": "AB-002",
+        "name": "chapter-render layout v1 vs v2",
+        "variant_a_users": 410,
+        "variant_b_users": 408,
+        "conversion_a": 0.289,
+        "conversion_b": 0.301,
+        "minimum_detectable_effect": 0.05,
+        "alpha": 0.05,
+        "started_utc": "2026-04-18T00:00:00Z"
+      },
+      {
+        "test_id": "AB-003",
+        "name": "tts-warmup prompt A vs B",
+        "variant_a_users": 205,
+        "variant_b_users": 198,
+        "conversion_a": 0.425,
+        "conversion_b": 0.471,
+        "minimum_detectable_effect": 0.05,
+        "alpha": 0.05,
+        "started_utc": "2026-05-04T00:00:00Z"
+      },
+      {
+        "test_id": "AB-004",
+        "name": "epub export wizard step order",
+        "variant_a_users": 1180,
+        "variant_b_users": 1192,
+        "conversion_a": 0.512,
+        "conversion_b": 0.508,
+        "minimum_detectable_effect": 0.02,
+        "alpha": 0.05,
+        "started_utc": "2026-05-22T00:00:00Z"
+      },
+      {
+        "test_id": "AB-005",
+        "name": "review prompt timing — 30s vs 90s",
+        "variant_a_users": 332,
+        "variant_b_users": 326,
+        "conversion_a": 0.198,
+        "conversion_b": 0.215,
+        "minimum_detectable_effect": 0.05,
+        "alpha": 0.05,
+        "started_utc": "2026-06-09T00:00:00Z"
+      },
+      {
+        "test_id": "AB-006",
+        "name": "voice-C vs voice-D MOS lift",
+        "variant_a_users": 95,
+        "variant_b_users": 92,
+        "conversion_a": 0.552,
+        "conversion_b": 0.628,
+        "minimum_detectable_effect": 0.05,
+        "alpha": 0.05,
+        "started_utc": "2026-06-22T00:00:00Z"
+      }
+    ]
+  },
+
+  "thresholds": {
+    "_comment": "Mirrors .claude/rules.json + V2.5 alerting thresholds.  ALL numeric thresholds must be sourced from rules.json in production; values here are the offline-mode copy. Do NOT hard-code in analyzer functions.",
+    "alert_noise_actionable_pct_warn": 0.25,
+    "alert_noise_actionable_pct_critical": 0.10,
+    "slo_budget_remaining_pct_warn": 50,
+    "slo_budget_remaining_pct_critical": 25,
+    "ws_event_p99_ms_target": 200,
+    "pipeline_p99_ms_target": 3000,
+    "queue_depth_target": 100,
+    "queue_depth_critical": 200,
+    "tenant_churn_pct_warn": 0.30,
+    "ab_test_power_target": 0.80
+  }
+}

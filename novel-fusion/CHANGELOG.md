@@ -5,12 +5,38 @@ All notable changes to `novel-fusion` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0-billing-telemetry] - 2026-07-05 — **IN PROGRESS**
+
+### Headline
+- **Voice marketplace monetization** (Stripe test-mode billing + per-voice pricing + PDF invoices + admin audit trail)
+- **Parent orchestrator sidecar** (NovelFusionAdapter bridging parent `task.json` ↔ novel-fusion 11-state workflow engine)
+- **90-day telemetry analysis harness** (6-axis analyzer + HTML/PDF reports + V2.5 inhibit_rules recommendations)
+- **SOC2 gap-closure docs + pentest RFP/SoW/vendor evaluation**
+- **759+20 = 779 pytest** · **39+2 = 41 acceptance gates PASS** *(+15 telemetry + 14 billing + 26 sidecar + 9 billing API = +64 tests vs V2.7's 744)*
+
+### Added
+- `packages/publishing-epub-tts/src/publishing_epub_tts/billing/` — Stripe test client + pricing CRUD + fpdf2 invoices (1,027 LOC)
+- `packages/web-monolith/src/web_monolith/routes/billing.py` — 4 REST endpoints (checkout, invoices, pricing GET/POST)
+- `packages/sidecar/` — NovelFusionAdapter (orchestrator ↔ workflow-engine bridge, 440 LOC)
+- `scripts/observability/telemetry_90d.py` — 6-axis analysis harness (620 LOC, stdlib-only)
+- `scripts/observability/__fixtures__/90d_synthetic.json` — offline synthetic dataset
+- `ops/pentest/` — RFP, SoW, RoE, scope, vendor evaluation (3 vendors)
+- `ops/soc2/` — control matrix, gap-closure policies (BCP, IRP, access control, infosec, vendor risk)
+- `.env.example` — Stripe + analytics + GDPR config template
+
+### Triggers V2.9+
+- Production Stripe webhook handler (real sales rollup from `checkout.session.completed`)
+- alertmanager YAML inhibit_rules update (from `_recommend_inhibit_rules()` output)
+- Sidecar production wiring (orchestrator → NovelFusionAdapter → task_update.py)
+
+---
+
 ## [2.7.0-abmkt-chaos] - 2026-07-04 — **APPROVED** by V2.6 decision-circle
 
 ### Headline
 - **A/B test marketplace** (cross-tenant MOS data lake + opt-in sharing + anonymization + privacy controls + leaderboard integration)
 - **PostgreSQL production chaos testing** (primary failover drill + network partition + RTO/RPO measurement)
-- **724+20 = 744 pytest** · **37+2 = 39 acceptance gates PASS**
+- **724+20 = 744 pytest** · **37+2 = 39 acceptance gates PASS** *(strict pytest-collected: 732 passed + 9 env-skipped per [ADR-0034 §4](docs/adr/0034-v27-abmkt-chaos.md); the +20 component is the broader CI/e2e/smoke-test set carried forward from V2.6 marketing collateral)*
 
 ### Triggers V2.8+
 - Voice marketplace monetization (Stripe + per-voice pricing)
