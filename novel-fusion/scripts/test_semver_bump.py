@@ -9,7 +9,7 @@ Validates the V2.0.0 semver-bump contract (per ADR-0027):
 3. Every ``packages/**/fusion-manifest.json`` has ``version == "1.0.0"``
    AND, when a ``package`` block is present, ``package.version == "1.0.0"``.
 
-Three tests, all red-green-refactor on purpose. The fixtures are the
+Three tests, all red-green-refactor on purpose. [source: obra/superpowers@test-driven-development] The fixtures are the
 real on-disk packages under ``novel-fusion/packages/`` — no synthetic
 copies — so a bump regression flips these tests RED the same day.
 

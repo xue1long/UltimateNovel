@@ -37,14 +37,16 @@ from workflow_pkg import (
 # ---------- 11-state contract ------------------------------------------------
 
 def test_eleven_states_exist() -> None:
-    """The contract declares exactly 11 WorkflowState members."""
-    assert len(WorkflowState) == 11
+    """V1.4: The contract declares exactly 13 WorkflowState members
+    (11 from Phase 1 W3 + SELF_REVIEW + CRITIC_REVIEW for devloop)."""
+    assert len(WorkflowState) == 13
 
 
 def test_state_string_values_match_fusion_manifest() -> None:
     """State string values MUST match ``fusion-manifest.json`` public_api.to enum."""
     expected = {
         "draft", "outline", "bible", "planted", "drafted", "revised",
+        "self_review", "critic_review",  # V1.4 devloop states
         "quality_gated", "committed", "redo", "archived", "failed",
     }
     actual = {s.value for s in WorkflowState}
@@ -62,7 +64,7 @@ def test_state_string_inheritance_serialization() -> None:
 # ---------- Happy path -------------------------------------------------------
 
 def test_legal_transitions_full_path() -> None:
-    """``DRAFT -> ... -> COMMITTED -> ARCHIVED`` is the full happy path."""
+    """V1.4: ``DRAFT -> ... -> SELF_REVIEW -> CRITIC_REVIEW -> QUALITY_GATED -> COMMITTED -> ARCHIVED`` is the full happy path."""
     happy_path = [
         WorkflowState.DRAFT,
         WorkflowState.OUTLINE,
@@ -70,6 +72,8 @@ def test_legal_transitions_full_path() -> None:
         WorkflowState.PLANTED,
         WorkflowState.DRAFTED,
         WorkflowState.REVISED,
+        WorkflowState.SELF_REVIEW,
+        WorkflowState.CRITIC_REVIEW,
         WorkflowState.QUALITY_GATED,
         WorkflowState.COMMITTED,
         WorkflowState.ARCHIVED,
@@ -155,19 +159,27 @@ def test_only_pre_commit_states_can_reach_committed() -> None:
         src for src, targets in LEGAL_TRANSITIONS.items()
         if WorkflowState.COMMITTED in targets
     }
-    assert inbound_to_committed == {WorkflowState.REVISED, WorkflowState.QUALITY_GATED}
+    assert inbound_to_committed == {WorkflowState.REVISED, WorkflowState.CRITIC_REVIEW, WorkflowState.QUALITY_GATED}
 
 
 def test_pre_commit_states_hold_both_revised_and_quality_gated() -> None:
-    """``PRE_COMMIT_STATES`` is exactly ``{REVISED, QUALITY_GATED}``."""
+    """V1.4: ``PRE_COMMIT_STATES`` is ``{QUALITY_GATED, CRITIC_REVIEW, REVISED}``.
+
+    - QUALITY_GATED: normal happy path after passing both reviews.
+    - CRITIC_REVIEW: degraded commit when critic_review exhausts retries.
+    - REVISED: degraded commit when both review stages exhaust retries
+      and the orchestrator falls back through REVISED.
+    """
     assert PRE_COMMIT_STATES == frozenset(
-        {WorkflowState.REVISED, WorkflowState.QUALITY_GATED}
+        {WorkflowState.QUALITY_GATED, WorkflowState.CRITIC_REVIEW, WorkflowState.REVISED}
     )
     # And the helper agrees
-    assert can_commit_from(WorkflowState.REVISED) is True
     assert can_commit_from(WorkflowState.QUALITY_GATED) is True
+    assert can_commit_from(WorkflowState.CRITIC_REVIEW) is True
+    assert can_commit_from(WorkflowState.REVISED) is True
     assert can_commit_from(WorkflowState.DRAFTED) is False
     assert can_commit_from(WorkflowState.OUTLINE) is False
+    assert can_commit_from(WorkflowState.SELF_REVIEW) is False
 
 
 def test_failed_is_terminal() -> None:
@@ -194,6 +206,7 @@ def test_all_workflow_state_members_are_strings() -> None:
         # str-Enum mixin: the .value is the canonical string form for JSON.
         assert state.value in {
             "draft", "outline", "bible", "planted", "drafted", "revised",
+            "self_review", "critic_review",  # V1.4
             "quality_gated", "committed", "redo", "archived", "failed",
         }
         # The enum member compares equal to its string value (str-mixin).

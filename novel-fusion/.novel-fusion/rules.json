@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "craft_rules": {
+    "anti_ai_slop_prose": {
+      "rules": ["S01", "S02", "S03", "S04", "S05", "S06", "S07"],
+      "severity": "HARD",
+      "description": "Anti-AI-slop prose detection — 7 P0 rules that must pass before any output is accepted",
+      "references": {
+        "S01": "Adverb stacking in dialogue tags: \\bsaids?\\s+\\w+ly\\b",
+        "S02": "Weak verb constructions: \\b(was|were|had been|seemed to|appeared to)\\s+\\w+ing\\b",
+        "S03": "Filter words: I saw that, I heard him say, I noticed, I realized",
+        "S04": "Clichéd emotion bodies: heart sank, eyes widened, blood boiled, time stood still",
+        "S05": "Explaining vs showing: He was angry, She felt scared",
+        "S06": "Unanchored emotions: abstract emotion words without sensory grounding",
+        "S07": "Mechanical connectors: 3+ consecutive paragraphs starting with Then/After that/Next"
+      }
+    },
+    "dialogue_attribution": {
+      "rules": ["D01", "D02", "D03", "D04"],
+      "severity": "HARD",
+      "description": "Dialogue attribution rules — clean attribution that serves the prose",
+      "references": {
+        "D01": "Use 'said' and 'asked' as default dialogue tags — they are invisible to readers",
+        "D02": "Dialogue tags should reveal character only when the rhythm demands it",
+        "D03": "No dialogue tags in certain styles (Cormac McCarthy) is a valid choice, not a bug",
+        "D04": "Attribution placement: before, after, or inline — consistency within a scene"
+      }
+    },
+    "pacing": {
+      "rules": ["P01", "P02", "P03", "P04"],
+      "severity": "SOFT",
+      "description": "Scene pacing rules — compression and expansion for narrative rhythm",
+      "references": {
+        "P01": "Begin scenes late (in medias res) and leave before the obvious ending",
+        "P02": "Use white space at scene breaks to signal transitions",
+        "P03": "Compression: skip routine transitions; expansion: linger on key moments",
+        "P04": "Chapter length should vary with emotional intensity, not mechanical regularity"
+      }
+    },
+    "sentence_variation": {
+      "rules": ["V01", "V02", "V03"],
+      "severity": "SOFT",
+      "description": "Sentence variation rules — mixed sentence structures for rhythm",
+      "references": {
+        "V01": "Mix short declarative sentences with longer complex sentences",
+        "V02": "Use loose sentences for exposition, periodic sentences for emphasis",
+        "V03": "Paragraph length should vary with scene function: action = short, reflection = longer"
+      }
+    },
+    "pov_consistency": {
+      "rules": ["PO01", "PO02", "PO03"],
+      "severity": "HARD",
+      "description": "Point-of-view consistency — strict POV maintenance",
+      "references": {
+        "PO01": "Single POV per scene; shifts only at clear breaks with signaling",
+        "PO02": "Close-third POV: access only to the POV character's direct perceptions",
+        "PO03": "No omniscient intrusion into other characters' minds without structural purpose"
+      }
+    },
+    "interiority": {
+      "rules": ["I01", "I02", "I03"],
+      "severity": "SOFT",
+      "description": "Interior monologue and inner life rules",
+      "references": {
+        "I01": "Interior monologue reserved for moments of significant decision, grief, or conflict",
+        "I02": "Free indirect discourse blends narrator voice with character's immediate perception",
+        "I03": "Show emotions through physical sensation before naming them directly"
+      }
+    },
+    "filter_words": {
+      "rules": ["F01", "F02", "F03"],
+      "severity": "HARD",
+      "description": "Filter word elimination — write the thing, not the perceiving",
+      "references": {
+        "F01": "No 'I saw that', 'I heard him say', 'I noticed', 'I realized' as perception markers",
+        "F02": "No 'I wondered'/'I pondered' as unnecessary mediation between reader and thought",
+        "F03": "Direct perception: write what was seen/heard/noticed, not that you perceived it"
+      }
+    }
+  },
+  "style_ranges": {
+    "sentence_length_curve": {
+      "type": "curve",
+      "values": ["terse", "varied", "flowing", "mixed"],
+      "default": "varied"
+    },
+    "emotional_temperature": {
+      "type": "enum",
+      "values": ["cold", "cool", "neutral", "warm", "intense"],
+      "default": "neutral"
+    },
+    "dialogue_density": {
+      "type": "integer",
+      "min": 1,
+      "max": 5,
+      "default": 3
+    }
+  }
+}

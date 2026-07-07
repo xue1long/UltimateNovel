@@ -57,6 +57,9 @@ from ..analytics import (
 from ..analytics.slo_history import build_default_history_store
 from ..analytics.usage_collector import build_default_usage_collector
 from ..analytics.tiers import is_unlimited
+from ..deps import get_memory, get_quality_gate
+from ..schemas_analytics import BookAudit, TokenUsageStats
+from ..services.analytics import compute_book_audit, get_token_usage
 from ..tenancy.deps import current_tenant, require_tenant
 
 _LOG = logging.getLogger(__name__)
@@ -428,6 +431,77 @@ def _render_csv(rows: Iterable[dict[str, Any]], *, headers: tuple[str, ...]) -> 
     for row in rows:
         writer.writerow([row.get(h, "") for h in headers])
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Task 5.5 — 书籍级分析仪表板 (Analytics Dashboard)
+# ---------------------------------------------------------------------------
+#
+# 两条新路由与既有 /analytics/* 共用同一 router (prefix="/analytics")，不
+# 替换任何已有端点；签名为 GET + path param，调用 :func:`compute_book_audit`
+# 与 :func:`get_token_usage` 完成聚合。Project 不存在时返回 404 而非
+# 200 + 空数据，避免误把"项目名错"当成"空项目"。
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/audit/{project_id}",
+    response_model=BookAudit,
+    summary="书籍级审计 — 合格率 / 高频违规 / 章节排行 / AIGC 趋势",
+    tags=["analytics"],
+)
+def book_audit(
+    project_id: str,
+    memory=Depends(get_memory),
+    quality_gate=Depends(get_quality_gate),
+) -> BookAudit:
+    """聚合书籍级审计统计 (Task 5.5)。
+
+    来源：
+    * ``memory.list_chapters`` — 章节总数 / committed 数
+    * ``quality_gate.get_verdict`` — 每章裁定与维度分
+    * ``AigcDetector.get_history`` — AIGC 趋势
+    """
+    project = memory.get_project(project_id)
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "PROJECT_NOT_FOUND",
+                "message": f"项目 {project_id!r} 不存在",
+            },
+        )
+    return compute_book_audit(
+        project_id=project_id,
+        memory=memory,
+        quality_gate=quality_gate,
+    )
+
+
+@router.get(
+    "/tokens/{project_id}",
+    response_model=TokenUsageStats,
+    summary="Token 用量聚合 — 按章节 / 模型分类 / 提供商",
+    tags=["analytics"],
+)
+def token_usage(
+    project_id: str,
+    memory=Depends(get_memory),
+) -> TokenUsageStats:
+    """聚合书籍级 Token 用量 (Task 5.5)。
+
+    缺失 usage_log.json 时返回零骨架而不报错，确保仪表板始终可渲染。
+    """
+    project = memory.get_project(project_id)
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "PROJECT_NOT_FOUND",
+                "message": f"项目 {project_id!r} 不存在",
+            },
+        )
+    return get_token_usage(project_id=project_id, memory=memory)
 
 
 __all__ = [

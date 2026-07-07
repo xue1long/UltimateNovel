@@ -1,4 +1,4 @@
-"""L3 11-state workflow engine for novel-fusion (Phase 1 W3 implementation).
+"""L3 13-state workflow engine for novel-fusion (Phase 1 W3 + V1.4 devloop).
 
 Layer 3 of the 8-layer novel-fusion architecture.
 See ``docs/adr/0002-novel-fusion-phase1-implementation.md`` §4 (L3 Workflow
@@ -7,14 +7,17 @@ Engine) and ``docs/adr/0003-novel-fusion-phase1-3-implementation-plan.md``
 
 Phase 1 W3 ships:
 
-* ``state_machine`` — the 11-state machine (no-skip / no-reverse doctrine
-  per parent-repo ADR-003).
+* ``state_machine`` — the 13-state machine (no-skip / no-reverse doctrine
+  per parent-repo ADR-003). V1.4 adds SELF_REVIEW and CRITIC_REVIEW states.
 * ``commit`` — CHAPTER_COMMIT protocol (webnovel-writer style): payload
   dataclass + canonical commit-id builder + JSON (de)serialization.
+  V1.4 adds ``critique_score`` and ``devloop_summary`` fields.
 * ``persist`` — LOAD → VERIFY → PERSIST forced gate (xt-webnovel-writing
   pattern). Three sub-steps must all succeed; missing persisted_to blocks
   the "fake PERSIST" bug.
 * ``retry`` — 3-round revise loop with hard cap (per ADR-0002 §4).
+* ``devloop`` — V1.4: self_review / critic_review devloop tracker with
+  retry counts, score threshold, and degraded-commit bookkeeping.
 * ``dsl`` — a Python-ish DSL *placeholder* for the Phase 2/4 full
   implementation. The Phase 1 surface is intentionally minimal
   (a :func:`workflow` factory returning a :class:`WorkflowSpec`).
@@ -24,12 +27,12 @@ Phase 1 W3 ships:
 
 Status
 ------
-* **Phase**: 1 W3
+* **Phase**: 1 W3 + V1.4 devloop
 * **Module ID**: ``workflow-engine``
-* **Version**: ``0.3.0`` (Phase 1 W3 implementation)
+* **Version**: ``1.4.0`` (V1.4 devloop extension)
 * **License**: MIT
 """
-__version__ = "1.0.0"
+__version__ = "1.4.0"
 
 from .commit import (
     ChapterCommit,
@@ -58,6 +61,7 @@ from .retry import (
     run_revision_loop_sync,
 )
 from .state_machine import (
+    DEVLOOP_STATES,
     LEGAL_TRANSITIONS,
     PRE_COMMIT_STATES,
     InvalidTransitionError,
@@ -67,6 +71,19 @@ from .state_machine import (
     legal_targets_of,
     transition,
 )
+from .devloop import (
+    SELF_REVIEW_MAX_RETRIES,
+    CRITIC_REVIEW_MAX_RETRIES,
+    DEFAULT_SCORE_THRESHOLD,
+    DevloopState,
+    ReviewVerdict,
+    DevloopStatus,
+    create_devloop_tracker,
+    review_stage_to_devloop_state,
+    score_review,
+    reset_devloop_for_commit,
+    devloop_summary,
+)
 
 __all__ = [
     # state_machine
@@ -75,6 +92,7 @@ __all__ = [
     "InvalidTransitionError",
     "LEGAL_TRANSITIONS",
     "PRE_COMMIT_STATES",
+    "DEVLOOP_STATES",
     "can_commit_from",
     "legal_targets_of",
     "is_terminal",
@@ -94,6 +112,18 @@ __all__ = [
     "RevisionResult",
     "run_revision_loop",
     "run_revision_loop_sync",
+    # devloop (V1.4)
+    "SELF_REVIEW_MAX_RETRIES",
+    "CRITIC_REVIEW_MAX_RETRIES",
+    "DEFAULT_SCORE_THRESHOLD",
+    "DevloopState",
+    "ReviewVerdict",
+    "DevloopStatus",
+    "create_devloop_tracker",
+    "review_stage_to_devloop_state",
+    "score_review",
+    "reset_devloop_for_commit",
+    "devloop_summary",
     # dsl (Phase 2 placeholder)
     "WorkflowSpec",
     "workflow",

@@ -31,7 +31,7 @@ from workflow_pkg.state_machine import WorkflowState
 
 # ---------- Test helpers ----------------------------------------------------
 
-def _sample_commit_kwargs(pre_state: WorkflowState = WorkflowState.REVISED):
+def _sample_commit_kwargs(pre_state: WorkflowState = WorkflowState.QUALITY_GATED):
     """Return a baseline kwargs dict for building a commit."""
     return {
         "task_id": "task-001",
@@ -61,7 +61,8 @@ def test_build_chapter_commit_sets_post_state_to_committed() -> None:
 
 
 def test_build_chapter_commit_accepts_revised_as_pre_state() -> None:
-    """``REVISED`` is a valid pre_state (the first pre-commit state)."""
+    """``REVISED`` is a valid pre_state in V1.4 (for degraded commits when devloop
+    retries are exhausted and the orchestrator falls back to REVISED -> commit)."""
     c = build_chapter_commit(**_sample_commit_kwargs(pre_state=WorkflowState.REVISED))
     assert c.pre_state is WorkflowState.REVISED
 
@@ -170,7 +171,7 @@ def test_to_dict_emits_states_as_strings() -> None:
     (for JSON / progress.log compatibility)."""
     c = build_chapter_commit(**_sample_commit_kwargs())
     d = to_dict(c)
-    assert d["pre_state"] == "revised"
+    assert d["pre_state"] == "quality_gated"  # V1.4 default pre_state
     assert d["post_state"] == "committed"
 
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Optional
 
 from .state_machine import PRE_COMMIT_STATES, WorkflowState, can_commit_from
 
@@ -49,6 +49,9 @@ class ChapterCommit:
     delta: dict  # {"new_files": [...], "modified_files": [...]}
     foreshadow_transitions: list  # [{"thread_id": str, "from": str, "to": str}]
     load_verify_persist: dict  # trace of L3 persist gate
+    # V1.4 devloop audit fields
+    critique_score: Optional[float] = None  # most recent composite score, or None
+    devloop_summary: dict = field(default_factory=dict)  # devloop replay for audit
     created_at: str = field(default_factory=_utc_now_compact)
 
     def __post_init__(self) -> None:
@@ -75,6 +78,8 @@ def build_chapter_commit(
     foreshadow_transitions: list,
     lvp_trace: dict,
     *,
+    critique_score: Optional[float] = None,
+    devloop_summary: Optional[dict] = None,
     now: datetime | None = None,
 ) -> ChapterCommit:
     """Build a ChapterCommit with a canonical commit_id.
@@ -86,6 +91,10 @@ def build_chapter_commit(
         delta: Dict with keys "new_files" and "modified_files" (lists).
         foreshadow_transitions: List of {"thread_id", "from", "to"} dicts.
         lvp_trace: Trace dict from the L3 persist gate (LOAD -> VERIFY -> PERSIST).
+        critique_score: V1.4 — most recent composite score from the devloop review
+            stage, or None if no review was run.
+        devloop_summary: V1.4 — JSON-serialisable devloop replay dict (from
+            :func:`devloop_summary`). Empty dict if devloop was never entered.
         now: Optional datetime override (UTC). Defaults to datetime.now(UTC).
 
     Returns:
@@ -110,6 +119,8 @@ def build_chapter_commit(
         delta=dict(delta),
         foreshadow_transitions=list(foreshadow_transitions),
         load_verify_persist=dict(lvp_trace),
+        critique_score=critique_score,
+        devloop_summary=dict(devloop_summary) if devloop_summary else {},
         created_at=ts,
     )
 
@@ -135,6 +146,9 @@ def to_dict(commit: ChapterCommit) -> dict:
             for t in commit.foreshadow_transitions
         ],
         "load_verify_persist": dict(commit.load_verify_persist),
+        # V1.4 devloop fields
+        "critique_score": commit.critique_score,
+        "devloop_summary": dict(commit.devloop_summary),
         "created_at": commit.created_at,
     }
 
@@ -174,6 +188,9 @@ def from_dict(d: dict) -> ChapterCommit:
         delta=dict(d["delta"]),
         foreshadow_transitions=list(d["foreshadow_transitions"]),
         load_verify_persist=dict(d["load_verify_persist"]),
+        # V1.4 devloop fields (None / {} if not present in pre-V1.4 records)
+        critique_score=d.get("critique_score"),
+        devloop_summary=dict(d.get("devloop_summary", {})),
         created_at=d.get("created_at", _utc_now_compact()),
     )
 

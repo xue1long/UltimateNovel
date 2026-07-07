@@ -209,13 +209,88 @@ All 15 Python packages and 1 Rust shell are at semver `1.0.0`. Per-package chang
 
 MIT — see [`LICENSE`](LICENSE). Copyright 2026 novel-fusion contributors.
 
+## 9. 设计原则
+
+novel-fusion is built on the following core design decisions:
+
+### L1-L8 Layered Architecture
+The 8-layer stack (Data → Model → Memory → Workflow → Agent → Editor → Quality Gate → Operations) provides clear separation of concerns. Each layer has a single responsibility and can evolve independently. The layer boundaries are enforced by the fusion manifest schema (R1 `layer_qg_coupling` rule) — quality gate weights and layer responsibilities are tightly coupled.
+
+### Three-Axis Content Separation
+Content in novel-fusion is organized along three orthogonal axes:
+- **Craft axis** — prose-level rules (dialogue-attribution, pacing, anti-AI-slop-prose)
+- **Structure axis** — narrative architecture (three-act, hero-journey, non-linear)
+- **Voice axis** — authorial style injection (per-genre WRITING.md)
+
+This separation allows independent evolution of story structure, prose style, and craft techniques without cross-contamination.
+
+### Quality Gate as Gatekeeper
+The L7 quality gate is not advisory — it is a hard gate in the workflow state machine. A chapter cannot progress from `commit` to `memory_sync` unless the quality gate returns `pass` or the override is explicitly granted with justification. This prevents degradation of output quality across iterations.
+
+### Fusion over Fork
+novel-fusion fuses components from 22 upstream projects rather than forking them. The fusion manifest records provenance, license compatibility, and source aggregate hash for every fused component. This approach:
+- Avoids GPL/AGPL contamination (license_compatible rule hard-rejects copyleft)
+- Enables audit trail for every dependency
+- Allows selective absorption (reuse = none / idea-only / snippet / full-file)
+
+### V2.8 Production Hardening
+V2.8 marks the transition from feature development to production hardening:
+- **Billing** (Stripe test-mode): payment flow before live traffic
+- **Telemetry** (90-day analysis): data-driven inhibit_rules recommendations
+- **Sidecar** (NovelFusionAdapter): clean handoff to parent skill-evolution-studio orchestrator
+- **SOC2 / Pentest**: control matrix, BCP/IRP, access-control, and vendor-risk documentation
+
+## 10. 升级路径
+
+### 从 V2.7 升级到 V2.8
+
+**变更概览：**
+V2.8 是 V2.7 的增量升级，主要新增 billing、telemetry、sidecar 和 SOC2 相关组件。
+
+**迁移步骤：**
+
+1. **更新依赖：**
+   ```bash
+   pip install -e .  # 重新安装以获取新包结构
+   ```
+
+2. **配置 Stripe 测试密钥：**
+   ```bash
+   cp .env.example .env
+   # 设置 STRIPE_TEST_KEY 和 STRIPE_WEBHOOK_SECRET
+   ```
+
+3. **启动 sidecar 服务（如使用 parent orchestrator）：**
+   sidecar 包（`packages/sidecar/`）现在作为 NovelFusionAdapter 运行，桥接 parent `task.json` 和 novel-fusion 11-state workflow engine。如使用 skill-evolution-studio 作为 parent orchestrator，确保 `.claude-agents/skill-evolution-novel-fusion.md` 已更新至 V1.1.2+。
+
+4. **运行回归测试：**
+   ```bash
+   pytest  # 预期 779 PASS
+   python scripts/check_fusion_manifest.py  # 预期 25/25 PASS
+   ```
+
+### 从 V2.6 或更早版本升级
+
+**推荐路径：** 先升级到 V2.7，再升级到 V2.8。V2.7 包含完整的 multi-tenant + voice/TTS 基础设施，是 V2.8 billing 和 telemetry 的前提。
+
+**关键里程碑：**
+| 版本 | 日期 | 内容 |
+|---|---|---|
+| V1.0.0-stable | 2026-07-04 | 功能完备，生产可用 |
+| V2.7.0-abmkt-chaos | 2026-07-04 | A/B marketplace + chaos DR drill |
+| V2.8.0-billing-telemetry | 2026-07-05 | Billing + telemetry + sidecar + SOC2 |
+
+详细部署步骤见 [`docs/deployment.md`](docs/deployment.md)。
+
+## 11. Related projects
+
 > Framework shell: MIT (this repo).
 > Downstream content (generated novels, voice samples, marketplace listings) inherits per-source licenses from [`../novel-tools/`](../novel-tools/) — see [`docs/license-audit.md`](docs/license-audit.md). The V2.7 A/B marketplace imposes additional terms: `PRIVATE` (default) · `ANONYMIZED_PUBLIC` (k≥5 opt-in + 90-day salt rotation) · `ATTRIBUTED_PUBLIC` (opt-in only).
 
 <a id="test-count-footnote"></a>
 **(\*) Test-count reconciliation note (2026-07-05)**: The V2.7 public-facing badge shows **744 PASS** (matches `CHANGELOG.md` V2.7 entry: "724+20 = 744 pytest"). ADR-0034 §4 reports the strict pytest-collected number for the V2.7.0-abmkt-chaos tag point: **732 passed + 9 skipped (env-only) = 741 collected**. The +3 difference is the `+20` "Δ" components in the public-facing badge that were carried forward from V2.6 marketing collateral (e.g. broader smoke-test counts including scripts/ and frontend e2e suites that pytest did not collect by default at ADR-0034 freeze). Canonical truth for the tag = **ADR-0034 §4 = 732 passed / 9 skipped / 741 collected**; public badge 744 = "marketing" total including CI smoke + e2e runners. Both numbers are correct under their respective definitions; this footnote reconciles them.
 
-## 9. Related projects
+## 11. Related projects
 
 - **Parent runtime**: [`../`](../) (`skill-evolution-studio`) — supplies the multi-agent self-evolution runtime (9 subagents incl. `orchestrator` + `refine` + `fusion` + `workflow`).
 - **Sidecar subagent**: [`../.claude-agents/skill-evolution-novel-fusion.md`](../.claude-agents/skill-evolution-novel-fusion.md) — the V1.1.2-added subagent that runs the 11-state init → outline → chapter_plan → draft → self_review → critic_review → revise → commit → memory_sync → finalize distillation loop.

@@ -33,11 +33,17 @@ from .routes import (
     analytics_router,
     billing_router,  # V2.8 task 1 — Stripe test-mode billing
     chapters_router,
+    context_router,  # Task 4.2 — Context Orchestration (select/format/size-estimate)
+    fanfic_router,  # Task 5.1 — 同人系统 (canon/au/ooc/cp)
     gdpr_router,
+    hooks_router,  # Task 5.2 — Hook Governance
     mobile_router,
     projects_router,
     quality_router,
+    snapshots_diff_router,  # Task 5.4 — snapshot diff endpoint
+    snapshots_router,  # Task 5.4 — chapter snapshots + rollback
     state_router,
+    validation_router,  # Task 5.3 — Post-Write Validator + Foundation Reviewer
     voice_library_router,
     voice_leaderboard_router,
 )
@@ -113,16 +119,22 @@ def create_app() -> FastAPI:
     )
     app.include_router(projects_router)
     app.include_router(chapters_router)
+    app.include_router(context_router)  # Task 4.2 — Context Orchestration
     app.include_router(state_router)
     app.include_router(agents_router)
     app.include_router(quality_router)
+    app.include_router(fanfic_router)  # Task 5.1 — 同人系统 (canon/au/ooc/cp)
     app.include_router(gdpr_router)  # V2.1 task K — GDPR endpoints
+    app.include_router(hooks_router)  # Task 5.2 — Hook Governance
     app.include_router(mobile_router)  # V2.3 task N — mobile companion
     app.include_router(voice_library_router)  # V2.4 task Q — voice marketplace
     app.include_router(voice_leaderboard_router)  # V2.5 task 2 — leaderboard + A/B tests
     app.include_router(analytics_router)  # V2.6 task 2 — per-tenant analytics dashboard API
     app.include_router(ab_marketplace_router)  # V2.7 task 1 — cross-tenant A/B test marketplace
     app.include_router(billing_router)  # V2.8 task 1 — Stripe test-mode billing
+    app.include_router(validation_router)  # Task 5.3 — Post-Write Validator + Foundation Reviewer
+    app.include_router(snapshots_router)  # Task 5.4 — state snapshot CRUD + rollback
+    app.include_router(snapshots_diff_router)  # Task 5.4 — /snapshots/diff
     app.include_router(ws_router)  # Phase 4 W4
 
     @app.get("/healthz", tags=["meta"])

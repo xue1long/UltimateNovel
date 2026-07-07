@@ -15,5 +15,9 @@ export const router = createRouter({
     { path: "/chapters/:id", name: "chapter-edit", component: ChapterEditView, props: true },
     { path: "/agents", name: "agents", component: AgentsView },
     { path: "/quality", name: "quality", component: QualityView },
+    { path: "/projects/:id/truth", name: "truth-files", component: () => import("./views/TruthFilesView.vue"), props: true },
+    { path: "/projects/:id/style", name: "style-analysis", component: () => import("./views/StyleAnalysisView.vue"), props: true },
+    // Task 5.5 — Analytics Dashboard
+    { path: "/projects/:id/analytics", name: "project-analytics", component: () => import("./views/AnalyticsView.vue"), props: true },
   ],
 });

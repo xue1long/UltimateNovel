@@ -35,7 +35,10 @@ async function createChapter() {
 
 <template>
   <div>
-    <h2>Project: {{ id }}</h2>
+    <h2>Project: {{ id }}
+      <!-- Task 5.5 — Analytics Dashboard -->
+      <RouterLink :to="`/projects/${id}/analytics`" class="btn" style="margin-left:16px">分析仪表板</RouterLink>
+    </h2>
     <div class="card">
       <h3>New chapter</h3>
       <div class="row">
