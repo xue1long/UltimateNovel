@@ -70,3 +70,17 @@ scripts/__pycache__/
 .workspaces/
 test-runs/**/sandbox*/
 test-runs/**/codex-*
+
+# Legacy Codex TOML 格式工作区（V1.1 中间产物, V1.2 audit 后废弃; 现统一用 .claude/agents/*.md）
+.codex/
+
+# === V1.2 audit cleanup (2026-07-07) ===
+# Audit scratch files
+audit-*.txt
+audit-*.md.txt
+# Stray install / test logs at repo root
+_api_tests.log
+patchright_install.err
+patchright_install.log
+# Codex-mode rules.json placeholder (real source is .claude/rules.json; this file MUST NOT be recreated)
+.Codex/rules.json

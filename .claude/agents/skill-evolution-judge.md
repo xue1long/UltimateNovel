@@ -275,7 +275,7 @@ Planner 阶段是**前置**,**不替代**七重审核;即使 `preflight_plan` �
 
 - `self_check` 字段存在？`L2/L3/L4` 必填，`L1` 可缺省
 - `decision == "self_approved"`？其他值（`self_rejected` / `forced_escalation`）必须有 `escalation_reason`
-- `total_score >= 0.75`？或 `forced_escalation = true`
+- `total_score >= self_check.pass_threshold`？或 `forced_escalation = true`
 - reviewer consensus 都 `approve`？
 
 ### 与七重审核的协同（双层漏斗）
@@ -285,9 +285,9 @@ ChangePlan → self_check (LLM-as-judge) → 七重审核 (rules) → Executor
        ↑ 初筛（质量）                         ↑ 风控（合规）
 ```
 
-`self_check.fail_threshold = 0.75` 与 `l3_admission.source_success_rate = 0.95` 是**不同阈值**，不可混用：
-- 0.75 = 「足够好可以走人工审核」（前置初筛）
-- 0.95 = 「可借借鉴源的质量门槛」（准入校验）
+`self_check.pass_threshold` 与 `l3_admission.source_success_rate` 是**不同阈值**，不可混用(各自从 `.claude/rules.json` 注入):
+- `pass_threshold` = 「足够好可以走人工审核」(前置初筛)
+- `source_success_rate` = 「可借借鉴源的质量门槛」(准入校验)
 
 ### 边界
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.3",
   "pain": {
     "failure_rate_threshold": 0.15,
     "sample_size_threshold": 30,
@@ -48,6 +48,17 @@
       "error_rate",
       "p95_latency"
     ]
+  },
+  "self_check": {
+    "version": "1.0.0",
+    "default_reviewers": 1,
+    "l3_reviewers": 2,
+    "reviewer_pool": ["MiniMax-M3"],
+    "l3_extra_reviewer": "MiniMax-M2.7-highspeed",
+    "pass_threshold": 0.75,
+    "single_user_mode": true,
+    "rationale": "Single-user mode: default 1 reviewer for L1/L2/L4; L3 cross_skill_absorb forces 2 (larger blast radius). Voter + reviewed analyzer are correlated LLMs with no independent counterparty in single-user setup, so multi-reviewer consensus is bounded by blast radius not by confidence.",
+    "audit_tag": "[ADVISORY]"
   },
   "stop_loss": {
     "quarterly_rollback_threshold": 3,
@@ -191,6 +202,66 @@
       "core_body_protected": true,
       "runner_timeout_buffer_sec": 300,
       "audit_tag": "[SKILLOPT_TRAIN]"
+    },
+    "novel_fusion_tool_scope": {
+      "version": "3.0.0",
+      "scope": "single-user-tool-local-first",
+      "scope_doc": "novel-fusion/docs/adr/0036-v30-tool-baseline-refactor.md",
+      "scope_enforcement": "novel-fusion is a SINGLE-USER AI novel-writing tool. It is NOT a SaaS, marketplace, multi-tenant service, or enterprise platform. Any feature with one of the hard_reject_features below is forbidden without V-MAJOR bump + new ADR + user sign-off.",
+      "hard_reject_features": [
+        {
+          "feature": "multi-tenant",
+          "rationale": "Single user, no tenant isolation needed. See ADR-0036 §4."
+        },
+        {
+          "feature": "stripe-billing",
+          "rationale": "Tool author pays own LLM API costs; no monetization layer. See ADR-0036 §4."
+        },
+        {
+          "feature": "soc2-compliance",
+          "rationale": "Enterprise audit framework for SaaS, irrelevant for local tool. See ADR-0036 §4."
+        },
+        {
+          "feature": "pentest-vendor-process",
+          "rationale": "External pentest procurement for SaaS, not for offline tool. See ADR-0036 §4."
+        },
+        {
+          "feature": "marketplace",
+          "rationale": "Cross-author content trading is a different product (novel-fusion-cloud). See ADR-0036 §4."
+        },
+        {
+          "feature": "cross-tenant-analytics",
+          "rationale": "No tenants = no cross-tenant analytics. See ADR-0036 §4."
+        },
+        {
+          "feature": "gdpr-audit-db",
+          "rationale": "Single user has no GDPR surface. See ADR-0036 §4."
+        },
+        {
+          "feature": "chaos-drill",
+          "rationale": "Chaos engineering is for distributed systems, not single-user tool. See ADR-0036 §4."
+        },
+        {
+          "feature": "multi-region-db",
+          "rationale": "Author works on one machine; SQLite suffices. See ADR-0036 §4."
+        },
+        {
+          "feature": "idp-integration",
+          "rationale": "No IdP needed; local config-based single user. See ADR-0036 §4."
+        },
+        {
+          "feature": "mobile-shell",
+          "rationale": "Long-form novel writing is desktop-only; mobile is a different product. See ADR-0036 §4."
+        }
+      ],
+      "verification_commands": [
+        "python scripts/checks/check_rules_json.py --strict",
+        "grep -rE 'stripe|tenant_id|marketplace|soc2|chaos|pentest' novel-fusion/packages novel-fusion/scripts | wc -l   # should be 0",
+        "grep -E 'STRIPE|NOVEL_FUSION_(AB|AUDIT|ANALYTICS|QUOTAS)_' novel-fusion/.env.example | wc -l   # should be 0"
+      ],
+      "violation_resolution": "Any new file matching hard_reject_features.* requires V-MAJOR bump + new ADR + user sign-off, OR removal of the file.",
+      "saas_audit_tag": "[NOVEL_FUSION_TOOL_SCOPE]",
+      "related_adr": "0036-v30-tool-baseline-refactor.md"
     }
   }
 }

@@ -198,9 +198,13 @@ model: sonnet
 ### 启用的策略
 
 - **LLM-as-judge**：ChangePlan 准备好后、未投递 Judge 之前，先调用 1-2 次 LLM 评审生成本 `self_check`（详见 `TASK-MESSAGE-SCHEMA.md` §3.7）。
-- **多 reviewer consensus**：默认 1 个 reviewer（`MiniMax-M3`）；L3 强制 2 个 reviewer（加 `MiniMax-M2.7-highspeed`）。两人 verdict 都是 `approve` 才算 `self_approved`。
-- **pass_threshold = 0.75**：`total_score` 低于 0.75 → `self_rejected`，必须改稿或 `forced_escalation`。
-- **L1 跳过特例**：纯参数调整可跳过 self_check（节省 LLM 调用）；L2/L3/L4 必须有。
+- **多 reviewer consensus**：数量与池子由 `.claude/rules.json` 注入（按 `shared/RULE-FILE-CONVENTION.md` §3 字段路径）：
+  - L1 / L2 / L4 默认 `self_check.default_reviewers` 个 reviewer，从 `self_check.reviewer_pool` 取主选
+  - L3（cross_skill_absorb）强制 `self_check.l3_reviewers` 个，在主选基础上追加 `self_check.l3_extra_reviewer`
+  - 全部 verdict 都是 `approve` 才算 `self_approved`
+  - 当 `self_check.single_user_mode = true` 时，注释行标注「单用户: 投票仅作 back-pressure, 不替代 Judge 七重审核」
+- **pass_threshold**：`total_score < self_check.pass_threshold` → `self_rejected`，必须改稿或 `forced_escalation`
+- **L1 跳过特例**：纯参数调整可跳过 self_check（节省 LLM 调用）；L2/L3/L4 必须有
 
 ### 与 L3 借鉴的协同
 

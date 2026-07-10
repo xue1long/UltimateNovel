@@ -220,12 +220,13 @@ type ModifyAction =
 | `rubric.side_effect_blast` | float (0-1) | 是 | 影响面（越低越好）|
 | `rubric.consistency_within_skill` | float (0-1) | 是 | 与当前 Skill 已有约定的一致性 |
 | `total_score` | float (0-1) | 是 | 加权汇总（默认 0.7×novelty + 0.3×specificity − regression_risk）|
-| `pass_threshold` | float | 是 | 默认 0.75，低于此分判定 self_rejected |
+| `pass_threshold` | float | 是 | 阈值由 `.claude/rules.json:self_check.pass_threshold` 注入,低于此分判定 self_rejected |
 | `llm_judge_notes` | string | 是 | 评审意见（多行）|
-| `reviewer_consensus` | array<object> | 是 | 多人评审结果，每项含 `reviewer`、`verdict` ∈ {approve, approve_with_warning, reject}、可选 `warnings` |
+| `reviewer_consensus` | array<object> | 是 | 由 level 与 `self_check.*` 联合决定数组长度;每项含 `reviewer`、`verdict` ∈ {approve, approve_with_warning, reject}、可选 `warnings` |
 | `decision` | enum | 是 | `self_approved` / `self_rejected` / `forced_escalation` |
 | `decision_reason` | string | 是 | 决策依据 |
 | `tool_calls_used` | int | 是 | 评审消耗的 LLM 调用次数（用于 cost tracking）|
+| `single_user_mode` | boolean | 否(默认从 `self_check.single_user_mode` 读) | 单用户模式下,投票仅作 back-pressure(前置初筛),权威判定仍归 Judge;`true` 时 `change_plan` 顶部加单行注释 |
 | `forced_escalation` | bool | 否 | true 表示跳过 back-pressure 直入 Judge，需配合 `change_plan.escalation_reason` |
 
 **决策矩阵：**
@@ -236,9 +237,14 @@ type ModifyAction =
 
 **L1 跳过特例：** `level` 为 `L1`（纯参数调整）时 `self_check` 可缺省；`L2/L3/L4` 必须有。
 
+**reviewer 数量规则**（与 `.claude/rules.json:self_check.*` 联动,严禁硬编码）:
+- L1 / L2 / L4: `reviewer_consensus.length == self_check.default_reviewers`,成员从 `self_check.reviewer_pool` 取
+- L3 (`is_cross_learn = true`): `reviewer_consensus.length == self_check.l3_reviewers`,在主选基础上追加 `self_check.l3_extra_reviewer`
+- 单用户模式 (`self_check.single_user_mode = true`): 投票仅作 back-pressure,权威判定仍归 Judge 七重审核;`change_plan.self_check` 顶部加一行注释 `single_user_mode: voting is back-pressure, not authority`
+
 **与七重审核的关系：**
 - self_check = 前置初筛（quality filter）→ 七重审核 = 严格风控（safety gate）
-- `pass_threshold = 0.75` ≠ `l3_admission.source_success_rate = 0.95`（不同度量）
+- `self_check.pass_threshold` ≠ `l3_admission.source_success_rate`(不同度量,各自从 `.claude/rules.json` 注入)
 - 总流程：`ChangePlan → self_check (LLM-as-judge) → 七重审核 → Executor`
 
 
